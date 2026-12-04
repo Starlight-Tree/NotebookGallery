@@ -16,5 +16,8 @@ data/
 !.env.example
 kaggle.json
 
+# Cloudflare（wrangler の作業用）
+.wrangler/
+
 # OS
 .DS_Store
