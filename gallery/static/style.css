@@ -15,14 +15,18 @@
   --focus: #c2610c;
   --radius: 12px;
 
-  /* コードの色（ノートブック用） */
-  --syn-keyword: #6f42c1;
-  --syn-string: #116329;
-  --syn-number: #0550ae;
+  /* コードの色（ノートブック用。Colab のエディタに近い配色） */
+  --syn-keyword: #af00db;
+  --syn-string: #a31515;
+  --syn-number: #098658;
+  --syn-comment: #008000;
+  --syn-name: #001080;
+  --syn-func: #795e26;
+  --syn-class: #267f99;
 
   /* Inter と Noto Sans JP（base.html で読み込む） */
   --font: 'Inter', 'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* ダークの値は、OS 追従と手動の 2 か所に同じ内容を書く */
@@ -39,9 +43,13 @@
     --primary: #8aa2ff;
     --primary-dark: #a9baff;
     --focus: #f2a65a;
-    --syn-keyword: #d2a8ff;
-    --syn-string: #a5d6a7;
-    --syn-number: #79c0ff;
+    --syn-keyword: #c586c0;
+    --syn-string: #ce9178;
+    --syn-number: #b5cea8;
+    --syn-comment: #6a9955;
+    --syn-name: #9cdcfe;
+    --syn-func: #dcdcaa;
+    --syn-class: #4ec9b0;
   }
 }
 
@@ -57,9 +65,13 @@
   --primary: #8aa2ff;
   --primary-dark: #a9baff;
   --focus: #f2a65a;
-  --syn-keyword: #d2a8ff;
-  --syn-string: #a5d6a7;
-  --syn-number: #79c0ff;
+  --syn-keyword: #c586c0;
+  --syn-string: #ce9178;
+  --syn-number: #b5cea8;
+  --syn-comment: #6a9955;
+  --syn-name: #9cdcfe;
+  --syn-func: #dcdcaa;
+  --syn-class: #4ec9b0;
 }
 
 :root[data-theme='light'] { color-scheme: light; }
@@ -99,12 +111,12 @@ button { font: inherit; color: inherit; }
 /* ===== ヘッダー ===== */
 .top { background: var(--surface); border-bottom: 1px solid var(--border); }
 .bar {
-  max-width: 1120px; margin: 0 auto; padding: 10px 24px; min-height: 44px;
+  max-width: 1120px; margin: 0 auto; padding: 2px 24px; min-height: 48px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
 .logo { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 16px; text-decoration: none; }
 .logo:hover { color: var(--text); }
-.logo svg { color: var(--primary); }
+.logo img { display: block; }
 .tools { display: flex; align-items: center; gap: 4px; }
 .theme {
   display: none; width: 44px; height: 44px; align-items: center; justify-content: center;
@@ -118,7 +130,7 @@ button { font: inherit; color: inherit; }
 
 /* ===== ページ ===== */
 main.wide { max-width: 1120px; margin: 0 auto; padding: 40px 24px 56px; }
-main.narrow { max-width: 880px; margin: 0 auto; padding: 24px 24px 56px; }
+main.narrow { max-width: 960px; margin: 0 auto; padding: 24px 24px 56px; }
 h1.page { margin: 0 0 28px; font-size: 26px; line-height: 1.3; }
 .narrow h1.page { margin: 4px 0 6px; line-height: 1.4; }
 .back { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; }
@@ -166,40 +178,79 @@ h1.page { margin: 0 0 28px; font-size: 26px; line-height: 1.3; }
 html[data-view='table'] .cards { display: none; }
 html[data-view='table'] .list { display: block; }
 
-/* ===== ノートブック（Pygments の nb などと名前を重ねない） ===== */
-.notebook { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px 28px; }
-.notebook > .md:first-child > h2:first-child { margin-top: 8px; }
-.md { color: var(--text-body); }
-.md h2 { margin: 32px 0 12px; font-size: 16px; color: var(--text); }
-.md h3 { margin: 24px 0 8px; font-size: 15px; color: var(--text); }
-.md h4, .md h5, .md h6 { margin: 20px 0 6px; font-size: 15px; color: var(--text); }
+/* ===== ノートブック（Colab のセルの見た目と構造。Pygments の nb などと名前を重ねない） ===== */
+body.nb { --gutter: 56px; background: var(--surface); }
+.topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.acts { display: flex; align-items: center; gap: 8px; }
+.rbtn {
+  position: relative; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); border-radius: 50%; color: var(--text);
+}
+.rbtn:hover { background: var(--surface-muted); color: var(--text); }
+/* 触れた瞬間に出る説明（標準の title は遅いので、これだけにする） */
+.rbtn::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 2px); right: 0; z-index: 2;
+  padding: 4px 10px; background: var(--text); color: var(--surface); border-radius: 4px;
+  font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.1s;
+}
+.rbtn:hover::after, .rbtn:focus-visible::after { opacity: 1; }
+
+.notebook { padding: 8px 0 32px; }
+.md { margin: 0 0 12px; padding-left: var(--gutter); color: var(--text-body); }
+.md h2 { margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border-soft); font-size: 24px; font-weight: 500; line-height: 1.35; color: var(--text); }
+.md h3 { margin: 24px 0 8px; font-size: 20px; font-weight: 500; line-height: 1.4; color: var(--text); }
+.md h4, .md h5, .md h6 { margin: 20px 0 6px; font-size: 16px; font-weight: 600; color: var(--text); }
 .md p { margin: 0 0 10px; }
 .md img { max-width: 100%; height: auto; }
 .md table { border-collapse: collapse; margin: 0 0 10px; }
 .md th, .md td { padding: 4px 10px; border: 1px solid var(--border); }
 .md code { padding: 1px 5px; background: var(--surface-muted); border-radius: 4px; font: 13px var(--mono); }
-.md pre { margin: 0 0 10px; padding: 12px 16px; background: var(--surface-muted); border-radius: 8px; overflow-x: auto; }
+.md pre { margin: 0 0 10px; padding: 12px 16px; background: var(--surface-muted); border-radius: 4px; overflow-x: auto; }
 .md pre code { padding: 0; background: none; }
 
-.row { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 10px; }
-.lab { flex: 0 0 64px; font: 12px/1.9 var(--mono); color: var(--muted); }
-.cell { flex: 1 1 280px; min-width: 0; }
-.cell > * + * { margin-top: 8px; }
-pre.code, pre.out { margin: 0; padding: 12px 16px; border-radius: 8px; overflow-x: auto; font: 13px/1.65 var(--mono); }
-pre.code { background: var(--surface-muted); white-space: pre; }
-pre.out { padding: 4px 0; white-space: pre-wrap; word-break: break-word; }
-pre.out.err { color: var(--muted); }
+/* コードのセル: 左の [n]、右に「入力と出力を 1 つにまとめた枠」 */
+.cc { display: flex; align-items: flex-start; margin: 0 0 12px; }
+.lab { flex: 0 0 var(--gutter); padding: 9px 12px 0 0; text-align: right; font: 12px/20px var(--mono); color: var(--muted); white-space: pre; }
+.box { position: relative; flex: 1 1 0; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+pre.code {
+  position: relative; margin: 0; padding: 10px 16px 10px 48px;
+  overflow-x: auto; white-space: pre; font: 13px/1.55 var(--mono); color: var(--text);
+}
+/* 実行ボタンの絵（飾りだけ。押せない） */
+pre.code::before {
+  content: ''; position: absolute; left: 12px; top: 9px; width: 22px; height: 22px;
+  background: var(--muted); pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM10 8l6 4-6 4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM10 8l6 4-6 4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.outs { padding: 8px 16px 8px 48px; }
+pre.code + .outs { border-top: 1px solid var(--border); }
+.outs > * + * { margin-top: 8px; }
+pre.out { margin: 0; overflow-x: auto; font: 13px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+/* 標準エラー出力（警告など）は、Colab と同じく薄い赤の地 */
+pre.out.err { margin-left: -4px; padding: 4px; background: rgba(217, 48, 37, 0.08); border-radius: 2px; }
 
 /* 出力 */
-.fig { display: block; max-width: 100%; height: auto; background: #fff; border-radius: 8px; }
+.fig { display: block; max-width: 100%; height: auto; background: #fff; }
 .out.html { overflow-x: auto; font-size: 13px; }
-.out.html table { border-collapse: collapse; font: 13px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+.out.html table { border-collapse: collapse; font: 13px/1.5 var(--font); font-variant-numeric: tabular-nums; }
+.out.html table, .out.html th, .out.html td { border: 0; }
 .out.html th, .out.html td { padding: 4px 10px; border-bottom: 1px solid var(--border-soft); text-align: right; }
 .out.html thead th { border-bottom-color: var(--muted); }
-.frame { display: block; width: 100%; height: 420px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.out.html tbody th { font-weight: 600; }
+.frame { display: block; width: 100%; height: 420px; border: 0; background: #fff; }
 
 /* コードの色 */
 .code span[class^='k'], .code .ow { color: var(--syn-keyword); }
 .code span[class^='s'], .code .dl { color: var(--syn-string); }
 .code span[class^='m'], .code .il { color: var(--syn-number); }
-.code span[class^='c'] { color: var(--muted); }
+.code span[class^='c'] { color: var(--syn-comment); }
+.code .n, .code .nn, .code .nv { color: var(--syn-name); }
+.code .nf, .code .nb, .code .fm { color: var(--syn-func); }
+.code .nc, .code .ne { color: var(--syn-class); }
+
+@media (max-width: 600px) {
+  body.nb { --gutter: 32px; }
+  .lab { padding-right: 6px; font-size: 10px; }
+  pre.code, .outs { padding-left: 40px; padding-right: 10px; }
+}

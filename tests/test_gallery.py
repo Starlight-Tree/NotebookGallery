@@ -73,7 +73,7 @@ def test_build_renders_markdown_code_and_labels(tmp_path):
     html = page(root)
     assert '<h1 class="page">Title</h1>' in html
     assert "<h2>見出し</h2>" in html and "<h1>" not in html.split("<article")[1]
-    assert "In [1]:" in html and "Out [1]:" in html
+    assert '<div class="lab">[1]</div>' in html and 'class="outs"' in html
     assert '<span class="kn">import</span>' in html
     index = page(root, "index.html")
     assert 'class="theme"' in index and 'class="theme"' in page(root)
@@ -161,6 +161,10 @@ def test_yml_title_links_and_unlisted_notebooks(tmp_path):
     assert "From yml" in html and "Kaggle · LightGBM" in html
     assert "colab.research.google.com/github/me/repo/blob/main/notebooks/demo.ipynb" in html
     assert "コンペのページ" in html
+    assert 'href="demo.ipynb" download' in html  # ダウンロードは原本（check 済み）
+    assert (root / "dist" / "demo" / "demo.ipynb").read_text("utf-8") == (
+        root / "notebooks" / "demo.ipynb"
+    ).read_text("utf-8")
     assert "<h2>From notebook</h2>" in html  # 題が違うときは、本文の見出しを残す
     assert "Other" in page(root, "index.html")
     assert "<td>Kaggle</td>" in page(root, "index.html") and "<td>LightGBM</td>" in page(

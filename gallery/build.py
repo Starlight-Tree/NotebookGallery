@@ -260,17 +260,24 @@ def build(root: Path, out: Path) -> list[str]:
         blocks, h1 = _blocks(nb, assets, e.title)
         title = e.title or h1 or e.path.stem
         meta = " · ".join(x for x in (e.source, e.method) if x)
-        links = []
+        colab = ""
         if cfg.repo:
             colab = f"https://colab.research.google.com/github/{cfg.repo}/blob/{cfg.branch}/notebooks/{quote(e.path.name)}"
-            links.append(("Colab で開く", colab))
-        if e.link:
-            links.append((e.link_label, e.link))
+        links = [(e.link_label, e.link)] if e.link else []
         page = env.get_template("notebook.html").render(
-            **common, root="../", title=title, meta=meta, links=links, note=cfg.note, blocks=blocks
+            **common,
+            root="../",
+            title=title,
+            meta=meta,
+            links=links,
+            colab=colab,
+            download=quote(e.path.name),
+            note=cfg.note,
+            blocks=blocks,
         )
         (out / slug).mkdir()
         (out / slug / "index.html").write_text(page, "utf-8")
+        shutil.copyfile(e.path, out / slug / e.path.name)  # ダウンロード用（check 済みの原本）
         cards.append(
             {
                 "slug": slug,
