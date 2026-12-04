@@ -1,0 +1,19 @@
+  <article class="notebook">
+    {% for b in blocks %}
+    {% if b.kind == "md" %}
+    <div class="md">{{ b.html }}</div>
+    {% else %}
+    <div class="cc">
+      <div class="lab">[{{ b.n or " " }}]</div>
+      <div class="box">
+        {% if b.code %}
+        <pre class="code">{{ b.code }}</pre>
+        {% endif %}
+        {% if b.outs %}
+        <div class="outs">{% for o in b.outs %}{{ o }}{% endfor %}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </article>

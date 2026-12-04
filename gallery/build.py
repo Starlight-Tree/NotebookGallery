@@ -1,9 +1,10 @@
-"""notebooks/*.ipynb（出力つき）から静的サイトを作る。"""
+"""notebooks/*.ipynb（出力つき）から静的サイトを作る。
+
+描画そのものは render.py（アプリの renderer と共有）。
+"""
 
 from __future__ import annotations
 
-import base64
-import html
 import re
 import shutil
 from dataclasses import dataclass, field
@@ -11,27 +12,10 @@ from pathlib import Path
 from urllib.parse import quote
 
 import nbformat
-import nh3
 import yaml
-from jinja2 import Environment, FileSystemLoader, select_autoescape
-from markdown_it import MarkdownIt
-from markupsafe import Markup
-from pygments import highlight
-from pygments.formatters import HtmlFormatter
-from pygments.lexers import PythonLexer
 
 from .check import scan
-
-PKG = Path(__file__).resolve().parent
-
-_ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-_ACTIVE_HTML = re.compile(r"<\s*(?:script|iframe|object|embed)\b", re.I)
-_HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])")
-_H1_LINE = re.compile(r"#[ \t]+(.+?)[ \t]*(?:\n|$)")
-_COLAB_BADGE = "colab-badge.svg"
-
-_md = MarkdownIt("commonmark", {"html": True}).enable("table")
-_formatter = HtmlFormatter(nowrap=True)
+from .render import PKG, Assets, blocks, make_env
 
 
 class CheckFailed(Exception):
@@ -109,118 +93,6 @@ def check(cfg: Config) -> list[str]:
     return problems
 
 
-# ---- 描画 ----------------------------------------------------------------
-
-
-def _plain(text: str) -> str:
-    return _ANSI.sub("", text)
-
-
-def _pre(text: str, cls: str = "out") -> str:
-    return f'<pre class="{cls}">{html.escape(_plain(text))}</pre>'
-
-
-class _Assets:
-    """出力の画像を assets/<slug>/ に保存する。最初の 1 枚は、一覧のプレビューに使う。"""
-
-    def __init__(self, slug: str, directory: Path):
-        self.slug = slug
-        self.directory = directory
-        self.count = 0
-        self.first: str | None = None
-
-    def save(self, data: str, ext: str) -> str:
-        self.count += 1
-        name = f"{self.count:02d}.{ext}"
-        self.directory.mkdir(parents=True, exist_ok=True)
-        target = self.directory / name
-        if ext == "svg":
-            target.write_text(data, "utf-8")
-        else:
-            target.write_bytes(base64.b64decode(data))
-        rel = f"assets/{self.slug}/{name}"
-        self.first = self.first or rel
-        return rel
-
-
-def _render_output(out, assets: _Assets, title: str) -> str:
-    kind = out.output_type
-    if kind == "stream":
-        return _pre(out.text, "out err" if out.name == "stderr" else "out")
-    if kind == "error":
-        return _pre("\n".join(out.traceback), "out err")
-    data = out.get("data", {})
-    for mime, ext in (("image/png", "png"), ("image/jpeg", "jpg"), ("image/svg+xml", "svg")):
-        if mime in data:
-            rel = assets.save(data[mime], ext)
-            alt = html.escape(f"{title} の出力 {assets.count}")
-            return f'<img class="fig" src="../{rel}" alt="{alt}" loading="lazy">'
-    if "text/html" in data:
-        body = data["text/html"]
-        if _ACTIVE_HTML.search(body):
-            # 動くスクリプトを含む出力（LIME など）は、親のページから切り離して表示する。
-            return (
-                '<iframe class="frame" sandbox="allow-scripts" loading="lazy" title="出力" '
-                f'srcdoc="{html.escape(body, quote=True)}"></iframe>'
-            )
-        return f'<div class="out html">{nh3.clean(body)}</div>'
-    if "text/plain" in data:
-        return _pre(data["text/plain"])
-    return ""
-
-
-def _shift_headings(body: str, shift: int) -> str:
-    return _HEADING.sub(lambda m: f"<{m[1]}h{min(max(int(m[2]) + shift, 2), 6)}", body)
-
-
-def _blocks(nb, assets: _Assets, title: str | None) -> tuple[list[dict], str | None]:
-    """ノートブックの各セルを、描画済みのブロックに変える。2 つ目は、先頭の H1 の文字。"""
-    blocks: list[dict] = []
-    first_h1: str | None = None
-    seen_first = False
-    for cell in nb.cells:
-        tags = set(cell.get("metadata", {}).get("tags", []))
-        if "hide-cell" in tags:
-            continue
-        if cell.cell_type == "markdown":
-            src = cell.source
-            if _COLAB_BADGE in src:  # 「Open in Colab」のバッジだけのセル
-                continue
-            if not seen_first:
-                m = _H1_LINE.match(src)
-                if m and title in (None, m[1]):
-                    first_h1, src = m[1], src[m.end() :]
-            seen_first = True
-            if src.strip():
-                blocks.append({"kind": "md", "raw": _md.render(src)})
-        elif cell.cell_type == "code":
-            seen_first = True
-            code = "" if "hide-input" in tags else cell.source.strip("\n")
-            outs = []
-            if "hide-output" not in tags:
-                outs = [h for o in cell.outputs if (h := _render_output(o, assets, title or ""))]
-            if not code.strip() and not outs:
-                continue
-            blocks.append(
-                {
-                    "kind": "code",
-                    "n": cell.execution_count,
-                    "code": Markup(highlight(code, PythonLexer(), _formatter))
-                    if code.strip()
-                    else "",
-                    "outs": [Markup(h) for h in outs],
-                    "result": any(o.output_type == "execute_result" for o in cell.outputs),
-                }
-            )
-    # ページの h1（題）の下に置く。本文でいちばん上の見出しを h2 にそろえる。
-    levels = [int(m[2]) for b in blocks if b["kind"] == "md" for m in _HEADING.finditer(b["raw"])]
-    shift = 2 - min(levels) if levels else 0
-    for b in blocks:
-        if b["kind"] == "md":
-            b["html"] = Markup(nh3.clean(_shift_headings(b.pop("raw"), shift)))
-    return blocks, first_h1
-
-
 def _slug(stem: str, taken: set[str], index: int) -> str:
     base = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or f"notebook-{index}"
     slug, n = base, 2
@@ -244,20 +116,15 @@ def build(root: Path, out: Path) -> list[str]:
     out.mkdir(parents=True)
     shutil.copytree(PKG / "static", out, dirs_exist_ok=True)
 
-    env = Environment(
-        loader=FileSystemLoader(PKG / "templates"),
-        autoescape=select_autoescape(["html"]),
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    env = make_env()
     common = {"site_title": cfg.title}
 
     cards, taken = [], set()
     for i, e in enumerate(cfg.entries, start=1):
         slug = _slug(e.path.stem, taken, i)
         nb = nbformat.reads(e.path.read_text("utf-8"), as_version=4)
-        assets = _Assets(slug, out / "assets" / slug)
-        blocks, h1 = _blocks(nb, assets, e.title)
+        assets = Assets(slug, out / "assets" / slug)
+        page_blocks, h1 = blocks(nb, assets, e.title)
         title = e.title or h1 or e.path.stem
         meta = " · ".join(x for x in (e.source, e.method) if x)
         colab = ""
@@ -273,7 +140,7 @@ def build(root: Path, out: Path) -> list[str]:
             colab=colab,
             download=quote(e.path.name),
             note=cfg.note,
-            blocks=blocks,
+            blocks=page_blocks,
         )
         (out / slug).mkdir()
         (out / slug / "index.html").write_text(page, "utf-8")
