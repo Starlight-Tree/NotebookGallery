@@ -1,0 +1,77 @@
+# 完成形（アプリ化）の設計
+
+2026-12-05 に、静的サイトから「ログインとアップロードのあるアプリ」へ進めると決めた（ユーザー決定）。この文書は、その完成形と作る順番の正本。構成と流儀は JobNavi にそろえる（Go の API・Next.js・Postgres・Docker Compose・Better Auth）。実装の状態は、各節の「状態」を更新する。
+
+## 目的
+
+- ポートフォリオとして、「ノートブックを安全に取り込み、見せる」アプリそのものを見せる。認証と CRUD は他のアプリでも見せているので、ここだけの強みを前に出す: **公開前の秘密の検査**と**安全な描画**（nh3 による無害化・スクリプトを含む出力の隔離）。
+- 誰でもログインなしで、公開されたノートブックを見られる。ログインしたユーザーが、自分のノートブックをアップロードして管理する。
+- 採用側が入れるよう、テストアカウントを用意する（BookStore と同じ扱い。パスワードは README に載せてよい値）。
+
+## 構成
+
+```mermaid
+flowchart LR
+    B[Browser] --> F["Next.js<br/>frontend (:3400)"]
+    F -->|"サーバー側から呼ぶ（JWT）"| A["Go API<br/>backend (:8400)"]
+    A --> DB[("Postgres 17")]
+    A -->|"取り込み・描画を依頼"| R["Python renderer<br/>renderer (:8401, 内部のみ)"]
+    A -->|"原本・描画結果・図"| S[("Storage<br/>folder / Cloudflare R2")]
+```
+
+| 場所 | 役割 | 備考 |
+|---|---|---|
+| `frontend/` | 画面（Next.js + TypeScript）。ログイン（Better Auth）はこのサーバーの中で動く | ブラウザーは API を直接呼ばない |
+| `backend/` | API（Go。標準ライブラリ + pgx）。認証の検証・ノートブックの CRUD・権限・保存・マイグレーション・seed | 権限は毎回 SQL で確かめる。他人のものは 404 |
+| `renderer/` | 取り込みと描画（Python）。今の `gallery/`（nbformat・nh3・Pygments・Jinja2・`check.py`）を部品にする | API からだけ呼べる。公開しない |
+| `db/` | 初期スキーマと番号つきの SQL マイグレーション（適用済みの sha256 で改ざんを検出） | |
+| `gallery/`・`notebooks/`・`notebooks.yml` | **現行の静的サイト**。アプリへ切り替えるまで公開を維持し、切り替え後は `renderer/` と seed の元データになる | |
+
+## 利用者の流れ
+
+1. 誰でも: 公開ノートブックの一覧（カード・表）と、各ページを見る。ダウンロード（検査済みの原本）もできる。
+2. ログイン（メールとパスワード。テストアカウントあり）。
+3. アップロード（出力つきの `.ipynb`）→ **検査**（メール・Drive のパス・鍵・Colab の実行者情報。値は表示せず、種類とセルの番号だけ）→ **プレビュー**（描画した結果）→ 公開。
+4. 管理: タイトル・プラットフォーム・手法・コンペのリンクの編集、公開と非公開の切り替え、削除、原本の再アップロード。
+5. 検査で見つかったものは、公開できない。直して上げ直すか、誤検出として 1 件ずつ許可する（今の `allow:` を、ノートブックごとの記録にする）。
+
+## データ
+
+- `auth_user` `auth_session` `auth_account` `auth_verification` `auth_jwks`: Better Auth の表（JobNavi と同じく接頭辞 `auth_`。アプリのデータは API だけが触る）。
+- `notebooks`: `id`・`owner_id`・`slug`（一意）・`title`・`platform`・`method`・`competition_url`・`colab_path`（GitHub のパス。あるときだけ「Colab で開く」を出す）・`visibility`（`private` / `public`）・`status`（`uploaded` / `checked` / `rendered`）・`original_key`・`rendered_key`・時刻。
+- `notebook_findings`: `notebook_id`・`kind`・`cell_index`・`allowed`。**値は保存しない。**
+- 保存（Storage）: 原本の `.ipynb`、描画した HTML、図の画像。開発は folder、本番は Cloudflare R2。DB にはキーだけを置く。
+
+## 安全（利用者のファイルは、すべて信用しない）
+
+- アップロードは、サイズ（既定 5 MB）・JSON の構造・ノートブックの形式を API で確かめる。ユーザーごとの件数の上限もある（テストアカウントは小さく）。
+- 描画の HTML は nh3 で無害化し、スクリプトを含む出力（LIME など）は、`sandbox` 属性つきの iframe（`allow-same-origin` なし）に隔離する。ページには厳しい CSP を付ける。
+- 描画済みの HTML は、アプリの画面と別の経路で配る。利用者の文字をアプリの権限で動かさない。
+- 認証: Better Auth のセッションは HttpOnly の Cookie。API へは短命の JWT（ES256）を渡し、API が JWKS で検証する。CSRF は、サーバーアクションの same-origin で防ぐ。
+- 検査の結果は、公開の前提の条件。DB の `status` が `rendered` で、未許可の findings が 0 件のものだけ `public` にできる（API が確かめる）。
+- 秘密（`BETTER_AUTH_SECRET`・R2・DB の接続）は環境変数。コード・文書・コミットに書かない。
+
+## テストアカウント
+
+- `demo@example.com`（パスワードは README に載せる。実際の値は seed で作る）。
+- 件数・サイズの上限を小さくし、`reset-demo`（運営用のサブコマンド）で、アップロードしたものを定期的に消して、4 本の元のノートブックに戻せる。
+
+## 実行する順番（動く最小の道を先に通す）
+
+1. **土台**: `docker-compose.yml`（db・migrate・api・renderer・frontend）と、空の API・画面が立ち上がる状態。
+2. **renderer**: `gallery/` から、「`.ipynb` を受け取り、HTML・図・findings を返す」部分を切り出す。今のテスト 14 件は通ったままにする。
+3. **API**: マイグレーション・Better Auth の JWT の検証・`POST /notebooks`（アップロード→検査→描画→保存）・一覧と詳細の取得。
+4. **画面**: ログイン・アップロード・公開の一覧・ノートブックのページ（今の見た目を引き継ぐ）。
+5. **seed**: テストアカウントと、今の 4 本を取り込む。ここで**動く最小の道**が通る。
+6. 管理（編集・公開の切り替え・削除・ダウンロード・許可）。
+7. 文書（README・スクリーンショット・この文書の更新）と、デプロイ。
+
+## デプロイ前に決める点（契約・作成は、完全なコマンドを示して承認を得る）
+
+- 置き場: BookStore と同じ形（Cloudflare の Worker `notebookgallery` → Cloud Run。DB は Prisma Postgres、ファイルは R2）を既定とする。費用とアカウントの作成が要る。
+- Google ログインは付けない（テストアカウントのパスワードで足りる）。
+- 現行の静的サイト（`notebookgallery.starlight-tree.workers.dev`）は、切り替えのとき、同じ名前の Worker をアプリへ向け直す。
+
+## 状態
+
+- 2026-12-05: 設計のみ。実装は未着手。現行の静的サイトは、公開済みで動いている。
