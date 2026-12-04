@@ -1,0 +1,146 @@
+# NotebookGallery（アプリ版）のローカル開発用（Postgres 17 + Go の API + Python の renderer + Next.js）。構成は JobNavi にそろえてある。
+#   docker compose up -d --build                   # 起動（マイグレーションは流さない）
+#   docker compose run --rm migrate                # マイグレーション（初めての環境は、先に db を起動してから）
+#   http://localhost:3400                          # 画面
+#   http://localhost:8400/health                   # API の死活確認
+# 他のローカルのサービス（JobNavi は 3200 / 8200 など）と同時に動かせるよう、ポートは 3400 / 8400 にしてある。
+# ここは「アプリ版」。現行の静的サイト（python -m gallery build、確認は 8000）とは別で、切り替えまで並べて動かせる。
+name: notebookgallery
+
+services:
+  # データ。ホストにポートを公開せず、internal の backend-net（外へも出られない）にだけ置く。
+  db:
+    image: postgres:17
+    container_name: notebookgallery-db
+    labels:
+      local.ui.group: "App-NotebookGallery"
+    environment:
+      POSTGRES_DB: notebookgallery
+      POSTGRES_USER: notebookgallery
+      POSTGRES_PASSWORD: "${LOCAL_DB_PASSWORD:-notebookgallery-local}"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    networks:
+      - backend-net
+    healthcheck:
+      # -h 127.0.0.1: 初回の初期化中の一時サーバー（ソケットだけ待ち受ける）を、起動済みと見なさないため
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U notebookgallery -d notebookgallery"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  # マイグレーション（道具。profile: tools）。docker compose up では起動しない。`docker compose run --rm migrate`。
+  # 番号つきの SQL を順に流し、適用済みの中身が変わっていたら止まる。
+  migrate:
+    build: ./backend
+    container_name: notebookgallery-migrate
+    profiles: ["tools"]
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: &database_url "postgresql://notebookgallery:${LOCAL_DB_PASSWORD:-notebookgallery-local}@db:5432/notebookgallery"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+    restart: "no"
+
+  # 取り込みと描画（利用者のノートブックを扱う）。internal の backend-net にだけ置き、外へは出られない・ホストにも公開しない。
+  renderer:
+    build:
+      context: .
+      dockerfile: renderer/Dockerfile
+    container_name: notebookgallery-renderer
+    labels:
+      local.ui.group: "App-NotebookGallery"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+    networks:
+      - backend-net
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    container_name: notebookgallery-api
+    labels:
+      local.ui.group: "App-NotebookGallery"
+    environment:
+      DATABASE_URL: *database_url
+      RENDERER_URL: "http://renderer:8000"
+    ports:
+      - "127.0.0.1:8400:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    networks:
+      - frontend-net
+      - backend-net
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  # 画面の開発サーバー（frontend/ の next dev）。API はサーバー側（Next.js）から呼ぶので、ブラウザーは API を直接呼ばない。
+  frontend:
+    image: node:24-slim
+    container_name: notebookgallery-frontend
+    labels:
+      local.ui.group: "App-NotebookGallery"
+    working_dir: /app
+    environment:
+      API_BASE_URL: "http://api:8000"
+    volumes:
+      - ./frontend:/app
+      # node_modules と .next は、ホストのものと分ける（ネイティブの依存が OS ごとに違うため）
+      - frontend_node_modules:/app/node_modules
+      - frontend_next_cache:/app/.next
+    ports:
+      - "127.0.0.1:3400:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend-net
+      - backend-net
+    # 依存は npm ci で入れる（ロックは書き換えない）。毎回は入れ直さず、package.json と package-lock.json の組の sha256 が前回と同じなら飛ばす。
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        stamp=node_modules/.deps-sha256
+        want="$$(cat package.json package-lock.json | sha256sum | cut -d' ' -f1)"
+        if [ "$$(cat "$$stamp" 2>/dev/null || true)" != "$$want" ]; then
+          npm ci --no-audit --no-fund
+          echo "$$want" > "$$stamp"
+        fi
+        npm run dev -- --hostname 0.0.0.0 --port 3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+# frontend-net: frontend と api（frontend は npm ci で外へ出る）。
+# backend-net: db・renderer と、api・frontend・道具（migrate）。internal なので、db と renderer は外へ出られず、ホストからも届かない。
+networks:
+  frontend-net:
+  backend-net:
+    internal: true
+
+volumes:
+  pg-data:
+  frontend_node_modules:
+  frontend_next_cache:

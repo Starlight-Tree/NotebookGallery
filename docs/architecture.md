@@ -74,4 +74,5 @@ flowchart LR
 
 ## 状態
 
-- 2026-12-05: 設計のみ。実装は未着手。現行の静的サイトは、公開済みで動いている。
+- 2026-12-05: **手順 1（土台）が済んだ。** `docker compose up -d --build`（初回は先に `docker compose run --rm migrate`）で、db・api（:8400）・renderer（内部）・frontend（:3400）が立ち上がり、4 つとも healthy。Go のテスト（DB の適用・改ざんの検出・公開は描画済みだけ、を含む）と frontend の typecheck は通った。
+- 次は手順 2（renderer）。現行の静的サイトは、公開済みで動いている。

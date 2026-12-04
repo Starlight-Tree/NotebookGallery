@@ -21,3 +21,11 @@ kaggle.json
 
 # OS
 .DS_Store
+
+# アプリ版（frontend/）
+frontend/node_modules/
+frontend/.next/
+frontend/tsconfig.tsbuildinfo
+
+# Next.js の開発サーバーが作る（next dev）
+frontend/AGENTS.md
