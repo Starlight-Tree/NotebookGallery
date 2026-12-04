@@ -15,10 +15,14 @@ notebooks:
     source: Kaggle
     method: ランダムフォレスト
     link: https://www.kaggle.com/competitions/digit-recognizer
-    allow: [drive-path]                 # Drive のデータを読むコード。出力は無い
+    allow: [drive-path]                 # Drive のデータを読むコード
   - file: palmer-penguins.ipynb
     source: Kaggle
     method: ロジスティック回帰
+    allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する。4 件とも確認済み
+  - file: nishika-vegetable-price.ipynb
+    source: Nishika
+    method: SARIMA
     allow: [drive-path]
 
   # 足すとき（書かなくても、notebooks/ に入れれば載る）:
