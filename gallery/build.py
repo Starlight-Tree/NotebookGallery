@@ -250,8 +250,7 @@ def build(root: Path, out: Path) -> list[str]:
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    github = f"https://github.com/{cfg.repo}" if cfg.repo else ""
-    common = {"site_title": cfg.title, "github": github}
+    common = {"site_title": cfg.title}
 
     cards, taken = [], set()
     for i, e in enumerate(cfg.entries, start=1):

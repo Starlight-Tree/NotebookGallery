@@ -77,6 +77,7 @@ def test_build_renders_markdown_code_and_labels(tmp_path):
     assert '<span class="kn">import</span>' in html
     index = page(root, "index.html")
     assert 'class="theme"' in index and 'class="theme"' in page(root)
+    assert '<h1 class="visually-hidden">' in index  # 見出しは、読み上げ用に残す
     assert 'href="demo/"' in index and 'class="cards"' in index and 'class="list"' in index
 
 
