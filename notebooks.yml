@@ -7,7 +7,20 @@ branch: main
 note: データは含みません。              # 各ノートブックのページに 1 行だけ出す（不要なら消す）
 
 notebooks:
-  - file: sample-digits.ipynb           # 自分のノートブックを入れたら、このサンプルは消す
+  - file: titanic.ipynb
+    source: Kaggle
+    method: LightGBM, LIME
+    link: https://www.kaggle.com/competitions/titanic
+  - file: digit-recognizer.ipynb
+    source: Kaggle
+    method: ランダムフォレスト
+    link: https://www.kaggle.com/competitions/digit-recognizer
+    allow: [drive-path]                 # Drive のデータを読むコード。出力は無い
+  - file: palmer-penguins.ipynb
+    source: Kaggle
+    method: ロジスティック回帰
+    allow: [drive-path]
+  - file: sample-digits.ipynb           # 動作確認用。要らなければ、この 5 行と notebooks/ のファイルを消す
     title: サンプル：手書き数字の分類
     source: Sample
     method: ランダムフォレスト
