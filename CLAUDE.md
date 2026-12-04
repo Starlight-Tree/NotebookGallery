@@ -4,7 +4,7 @@
 
 ## 構成
 - `notebooks/` — 出力つきの `.ipynb`（Colab の「GitHub にコピーを保存」で入れてよい）。入れるだけで一覧に載る。
-- `notebooks.yml` — サイト名・`repo`・種別・手法・コンペのリンク。無くても載る（名前順で最後）。
+- `notebooks.yml` — サイト名・`repo`・プラットフォーム・手法・コンペのリンク。無くても載る（名前順で最後）。
 - `gallery/` — ビルド。`build.py`（描画）、`check.py`（公開前の確認）、`templates/`、`static/`。
 - `dist/` — 生成物。Git に入れない。
 
