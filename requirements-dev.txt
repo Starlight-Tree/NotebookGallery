@@ -1,0 +1,10 @@
+-r requirements.txt
+pytest>=8
+ruff>=0.6
+# サンプルのノートブックを実行して出力を作る（scripts/make_sample.py）
+nbclient>=0.10
+ipykernel>=6.29
+numpy
+matplotlib
+pandas
+scikit-learn

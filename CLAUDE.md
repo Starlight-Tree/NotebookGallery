@@ -1,0 +1,23 @@
+# NotebookGallery
+
+コンペ（Kaggle・Nishika など）のノートブックを、出力つきで見せるポートフォリオ用の静的サイト。管理画面は無い。`notebooks/` に出力つきの `.ipynb` を入れて、リポジトリで直に管理する。
+
+## 構成
+- `notebooks/` — 出力つきの `.ipynb`（Colab の「GitHub にコピーを保存」で入れてよい）。入れるだけで一覧に載る。
+- `notebooks.yml` — サイト名・`repo`・種別・手法・コンペのリンク。無くても載る（名前順で最後）。
+- `gallery/` — ビルド。`build.py`（描画）、`check.py`（公開前の確認）、`templates/`、`static/`。
+- `dist/` — 生成物。Git に入れない。
+
+## コマンド（開発コンテナの中）
+- `python -m gallery check` — 公開してはいけない文字列（メール・Drive のパス・鍵・Colab の実行者情報）が無いか。
+- `python -m gallery build` — check のあと `dist/` を作る。
+- `python -m http.server 8000 -d dist` — 確認（ホストは http://127.0.0.1:8000）。
+- `pytest` / `ruff check .` / `ruff format --check .`
+- `python scripts/make_sample.py` — サンプルのノートブックを実行して作り直す。
+
+## 守ること
+- コンペのデータ（CSV など）は入れない・再配布しない。リンクだけ。`.gitignore` で除いている。
+- ノートブックを足すときは、先に `check` を通す。値は表示されない。見つかったら、ノートブック側を直す。
+- 表示は出力だけ。スコアや順位は載せない。説明・タブ・ボタンは増やさない（最小のまま）。
+- 見た目は DocuNavi の配色（`gallery/static/style.css` の変数）。ファビコンは全アプリ共通の `icon.svg`（`cmp` で一致を保つ）。
+- コミットに `Co-Authored-By` の行を付けない。push は毎回、別の承認。

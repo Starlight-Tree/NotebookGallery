@@ -1,0 +1,46 @@
+{
+	"name": "NotebookGallery",
+	// 単一コンテナ。Docker のソケットは渡さない。
+	"build": { "dockerfile": "Dockerfile" },
+	"remoteUser": "vscode",
+	"workspaceFolder": "/workspaces/NotebookGallery",
+	"workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/NotebookGallery,type=bind,consistency=cached",
+	// 8000 は確認用サーバー（python -m http.server -d dist）。ホストの 127.0.0.1 だけに公開する。
+	"runArgs": ["--name", "notebookgallery-devcontainer", "--init", "--label", "local.ui.group=Devcontainers", "-p", "127.0.0.1:8000:8000"],
+	// ホストで、コンテナの作成の前に実行される。専用ボリューム（無ければ作る。既にあれば何もしない）。
+	"initializeCommand": "docker volume create notebookgallery-claude-config >/dev/null",
+	"features": {
+		"ghcr.io/devcontainers/features/python:1": { "version": "3.13" }
+	},
+	"mounts": [
+		// このプロジェクト専用。Claude Code の認証情報・履歴が、他のプロジェクトと混ざらない。
+		"source=notebookgallery-claude-config,target=/home/vscode/.claude,type=volume",
+		// コンテナの中から、ホストで承認なしに動くファイルを書き換えられないよう、次の 3 つは読み取り専用で重ねる。変更はホストで行う。
+		//   .devcontainer         : initializeCommand（ホストで実行される）
+		//   .git/hooks            : ホストの git が実行する
+		//   .claude/settings.json : ホストの Claude Code が読む（許可・フックの定義）
+		"source=${localWorkspaceFolder}/.devcontainer,target=/workspaces/NotebookGallery/.devcontainer,type=bind,readonly",
+		"source=${localWorkspaceFolder}/.git/hooks,target=/workspaces/NotebookGallery/.git/hooks,type=bind,readonly",
+		"source=${localWorkspaceFolder}/.claude/settings.json,target=/workspaces/NotebookGallery/.claude/settings.json,type=bind,readonly"
+	],
+	"containerEnv": {
+		"TZ": "Asia/Tokyo",
+		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+	},
+	// 専用ボリュームは、新規作成直後は root 所有になりうるので、vscode が書けるようにする。
+	"postCreateCommand": {
+		"claude-volume": "sudo chown -R vscode:vscode /home/vscode/.claude",
+		"deps": "pip install --quiet -r requirements-dev.txt"
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"anthropic.claude-code",
+				"ms-python.python",
+				"charliermarsh.ruff",
+				"mhutchie.git-graph",
+				"ms-ceintl.vscode-language-pack-ja"
+			]
+		}
+	}
+}

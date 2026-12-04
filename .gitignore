@@ -1,0 +1,20 @@
+# 生成物
+dist/
+
+# Python
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.ipynb_checkpoints/
+
+# コンペのデータ・認証情報（再配布しない）
+data/
+*.csv
+.env
+.env.*
+!.env.example
+kaggle.json
+
+# OS
+.DS_Store
