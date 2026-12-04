@@ -4,7 +4,7 @@ title: Notebook Gallery
 heading: コンペのノートブック
 repo: Starlight-Tree/NotebookGallery   # 「Colab で開く」のリンクに使う
 branch: main
-note: データは含みません。              # 各ノートブックのページに 1 行だけ出す（不要なら消す）
+# note: 各ノートブックのページに 1 行だけ出す文（今は出していない）
 
 notebooks:
   - file: titanic.ipynb
