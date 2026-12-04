@@ -20,9 +20,11 @@ notebooks:
     source: Kaggle
     method: ロジスティック回帰
     allow: [drive-path]
-  - file: sample-digits.ipynb           # 動作確認用。要らなければ、この 5 行と notebooks/ のファイルを消す
-    title: サンプル：手書き数字の分類
-    source: Sample
-    method: ランダムフォレスト
-    # link: https://www.kaggle.com/competitions/...   # 「コンペのページ」
-    # allow: [email]                    # 公開前の確認で、問題ないと分かっている規則名
+
+  # 足すとき（書かなくても、notebooks/ に入れれば載る）:
+  # - file: xxx.ipynb
+  #   title: 題                          # 省略すると、ノートブック先頭の見出し
+  #   source: Kaggle
+  #   method: LightGBM
+  #   link: https://www.kaggle.com/competitions/...   # 「コンペのページ」
+  #   allow: [email]                     # 公開前の確認で、問題ないと分かっている規則名

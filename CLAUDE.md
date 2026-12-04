@@ -13,7 +13,7 @@
 - `python -m gallery build` — check のあと `dist/` を作る。
 - `python -m http.server 8000 -d dist` — 確認（ホストは http://127.0.0.1:8000）。
 - `pytest` / `ruff check .` / `ruff format --check .`
-- `python scripts/make_sample.py` — サンプルのノートブックを実行して作り直す。
+- `python scripts/import_script.py notebooks/x.ipynb < 元.py` — Colab の .py を、出力なしの .ipynb にする。
 
 ## 守ること
 - コンペのデータ（CSV など）は入れない・再配布しない。リンクだけ。`.gitignore` で除いている。
