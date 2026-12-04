@@ -47,6 +47,28 @@ services:
       - backend-net
     restart: "no"
 
+  # 見本のノートブックを、テストアカウントの持ち物として入れる（道具。profile: tools）。先に、画面のコンテナで `npm run seed:account` を実行しておく。
+  # `docker compose run --rm seed`。すでにある slug は飛ばす（何度流しても同じ）。renderer が起動していること。
+  seed:
+    build: ./backend
+    container_name: notebookgallery-seed
+    profiles: ["tools"]
+    command: ["seed"]
+    environment:
+      DATABASE_URL: *database_url
+      RENDERER_URL: "http://renderer:8000"
+    volumes:
+      - ./notebooks:/seed/notebooks:ro
+      - ./backend/seed/manifest.json:/seed/manifest.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    networks:
+      - backend-net
+    restart: "no"
+
   # 取り込みと描画（利用者のノートブックを扱う）。internal の backend-net にだけ置き、外へは出られない・ホストにも公開しない。
   renderer:
     build:
@@ -72,6 +94,11 @@ services:
     environment:
       DATABASE_URL: *database_url
       RENDERER_URL: "http://renderer:8000"
+      # ログイン。画面のサーバー（frontend の Better Auth）が出す JWT を、その JWKS の公開鍵で検証するだけ（ログインの通信・シークレットは持たない）。
+      # AUTH_BASE_URL は frontend の BETTER_AUTH_URL と同じ値（JWT の iss）。AUTH_JWKS_URL は、API のコンテナから届く frontend の URL
+      AUTH_BASE_URL: "${BETTER_AUTH_URL:-http://localhost:3400}"
+      AUTH_JWKS_URL: "http://frontend:3000/api/auth/jwks"
+      AUTH_AUDIENCE: "notebookgallery"
     ports:
       - "127.0.0.1:8400:8000"
     depends_on:
@@ -99,6 +126,13 @@ services:
     working_dir: /app
     environment:
       API_BASE_URL: "http://api:8000"
+      # ログイン（Better Auth。メールとパスワード）。画面のサーバーの中で動く（frontend/src/lib/auth.ts）。値は環境変数だけ（NEXT_PUBLIC_ を付けない）。
+      # BETTER_AUTH_SECRET は 32 文字以上のランダムな値。一度決めたら変えない（DB の auth_jwks の署名鍵の暗号化に使う）。下の既定は開発用の値で、秘密ではない。
+      # 本番は、別の値を Infisical などで渡す。
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL:-http://localhost:3400}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:-notebookgallery-local-dev-secret-0123456789ab}"
+      # ログイン（Better Auth の auth_ の表）を読み書きするための DB 接続。API・migrate と同じ資格情報。ノートブックのデータは、API 経由で読む
+      DATABASE_URL: *database_url
     volumes:
       - ./frontend:/app
       # node_modules と .next は、ホストのものと分ける（ネイティブの依存が OS ごとに違うため）
@@ -108,6 +142,8 @@ services:
       - "127.0.0.1:3400:3000"
     depends_on:
       api:
+        condition: service_healthy
+      db:
         condition: service_healthy
     networks:
       - frontend-net

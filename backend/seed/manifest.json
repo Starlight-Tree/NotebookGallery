@@ -1,0 +1,49 @@
+[
+  {
+    "file": "titanic.ipynb",
+    "slug": "titanic",
+    "title": "Titanic - Machine Learning from Disaster",
+    "platform": "Kaggle",
+    "method": "LightGBM, LIME",
+    "competition_url": "https://www.kaggle.com/competitions/titanic",
+    "allow": [],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/titanic.ipynb"
+  },
+  {
+    "file": "digit-recognizer.ipynb",
+    "slug": "digit-recognizer",
+    "title": "Digit Recognizer",
+    "platform": "Kaggle",
+    "method": "ランダムフォレスト",
+    "competition_url": "https://www.kaggle.com/competitions/digit-recognizer",
+    "allow": [
+      "drive-path"
+    ],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/digit-recognizer.ipynb"
+  },
+  {
+    "file": "palmer-penguins.ipynb",
+    "slug": "palmer-penguins",
+    "title": "Palmer Penguins for binary classification",
+    "platform": "Kaggle",
+    "method": "ロジスティック回帰",
+    "competition_url": "",
+    "allow": [
+      "drive-path",
+      "api-key"
+    ],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/palmer-penguins.ipynb"
+  },
+  {
+    "file": "nishika-vegetable-price.ipynb",
+    "slug": "nishika-vegetable-price",
+    "title": "生鮮野菜の価格予測2024冬",
+    "platform": "Nishika",
+    "method": "SARIMA",
+    "competition_url": "",
+    "allow": [
+      "drive-path"
+    ],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/nishika-vegetable-price.ipynb"
+  }
+]
