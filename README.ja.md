@@ -2,39 +2,79 @@
 
 [English](README.md) | 日本語
 
-コンペ（Kaggle・Nishika）のノートブックを、出力つきで見せる小さな静的サイトです。実行済みの `.ipynb` を `notebooks/` に入れるだけで一覧に載ります。各ページは Colab のノートブックの見た目と構造にそろえ、Colab で開くボタンとノートブックをダウンロードするボタンを付けています。
+コンペ（Kaggle・Nishika）のノートブックを、出力つきで見せる小さな静的ポートフォリオです。実行済みの `.ipynb` から、Python（Jinja2・nbformat・Pygments）で作ります。各ページは Colab のノートブックの見た目と構造にそろえ、Colab で開くボタンとダウンロードするボタンを付けています。載せるのは出力だけです。スコアも順位もコンペのデータも載せません。
 
-**[Live demo](https://notebookgallery.starlight-tree.workers.dev)**（Cloudflare Workers の静的アセット）
+**[Live demo](https://notebookgallery.starlight-tree.workers.dev)**（Cloudflare Workers の静的アセットで公開しています）
 
-## しくみ
+| 一覧（カード） | 一覧（表） |
+|---|---|
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧（カード）。各カードにノートブックの最初の図" src="docs/screenshots/01-list.jpg"></picture></a> | <a href="docs/screenshots/02-table.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/02-table-dark.jpg"><img alt="ノートブックの一覧（表）。コンペ・プラットフォーム・手法" src="docs/screenshots/02-table.jpg"></picture></a> |
 
-- `notebooks/` に、実行済み（出力つき）のノートブックを入れます。Colab の「GitHub にコピーを保存」で、そのまま入れられます。
-- `notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとの種別・手法・コンペのリンクを書きます。書いていないノートブックも、書いたものの後ろに載ります。
-- `python -m gallery build` で、ページを `dist/` に作ります（Python・Jinja2・nbformat・Pygments）。HTML の出力は nh3 で無害化し、スクリプトを含む出力（LIME など）は、切り離した iframe に表示します。
-- セルのタグ `hide-cell`・`hide-input`・`hide-output` で、セル・コード・出力を隠せます。
-- 載せるのは出力だけです。スコアや順位は載せません。
+| ノートブックのページ | 出力 |
+|---|---|
+| <a href="docs/screenshots/03-notebook.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/03-notebook-dark.jpg"><img alt="ノートブックのページ: ダウンロードと Colab のボタン、最初のセル" src="docs/screenshots/03-notebook.jpg"></picture></a> | <a href="docs/screenshots/04-outputs.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/04-outputs-dark.jpg"><img alt="出力がグラフのセルと、その前後のセル" src="docs/screenshots/04-outputs.jpg"></picture></a> |
 
-## 公開前の確認
+## 特徴
 
-`python -m gallery check` が、ビルドのたびに先に動き、公開してはいけない文字列（メールアドレス・Drive のパス・鍵・Colab の実行者情報）が見つかるとビルドを止めます。誤検出は、`notebooks.yml` のノートブックごとに `allow:` で許可できます。
+- **ノートブックがそのままページに:** `notebooks/` の `.ipynb` が、Colab のセルのようなページになります。左に実行番号、入力と出力を 1 つの枠にまとめ、色つきのコード・表・グラフ・文字の出力を出します。
+- **一覧:** ノートブックの最初の図つきのカードか、コンペ・プラットフォーム・手法の表。選んだ表示は覚えています。
+- **ボタン:** Colab で開く、または元の `.ipynb`（下の確認を通したもの）をダウンロードします。
+- **ヘッダーとダークモード:** マウスのある環境では、ヘッダーは上端にポインターが来るまで隠れます。ダークモードは OS の設定に従い、ヘッダーにボタンがあります。
+- **安全な出力:** HTML の出力は nh3 で無害化し、スクリプトを含む出力（LIME など）は、切り離した iframe に表示します。
+- **セルのタグ:** `hide-cell`・`hide-input`・`hide-output` で、セル・コード・出力を隠せます。
+- **公開前の確認:** `python -m gallery check` が、ビルドのたびに先に動き、メールアドレス・Drive のパス・鍵・Colab の実行者情報が見つかるとビルドを止めます。誤検出は、`notebooks.yml` のノートブックごとに `allow:` で許可できます。
+- **コンペのデータは入れない:** CSV などは入れず、再配布もしません（`.gitignore` で除外）。各ページはコンペのページへのリンクだけを載せます。
 
-コンペのデータ（CSV など）は入れず、再配布もしません。`.gitignore` で除いており、各ページはコンペのページへのリンクだけを載せます。
-
-## 開発
-
-すべて開発コンテナ（`.devcontainer/`）の中で行います。
+## クイックスタート
 
 ```bash
 python -m gallery build                 # check のあと dist/ に作る
-python -m http.server 8000 -d dist      # 確認: http://127.0.0.1:8000
-pytest
-ruff check . && ruff format --check .
-python scripts/import_script.py notebooks/x.ipynb < 元.py   # Colab の .py を、出力なしのノートブックにする
+python -m http.server 8000 -d dist      # 確認
 ```
 
-## デプロイ
+- サイト: <http://127.0.0.1:8000>。
+- ノートブックを足すには、実行済みの `.ipynb` を `notebooks/` に入れます（Colab の「GitHub にコピーを保存」で入れられます）。一覧に載ります。`notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・コンペのリンクを書きます。
+- `python scripts/import_script.py notebooks/x.ipynb < 元.py` で、Colab の `.py` を、出力なしのノートブックにします。
 
-`wrangler.jsonc` が `dist/` を Cloudflare の静的アセットとして配ります。先にビルドして、`npx wrangler deploy` を実行します。
+テスト: 開発コンテナ（`.devcontainer/`）で、`pytest` と `ruff check . && ruff format --check .` を実行します。
+
+## アーキテクチャ
+
+### ローカル
+
+```mermaid
+flowchart LR
+    N["notebooks/*.ipynb<br/>（出力つき）"] --> K["gallery check<br/>（鍵・メール・Drive のパス）"]
+    K --> B["gallery build<br/>（Jinja2・nbformat・Pygments・nh3）"]
+    Y["notebooks.yml"] --> B
+    B --> D["dist/<br/>（静的な HTML・図・.ipynb）"]
+    D --> P["http.server :8000"]
+```
+
+`gallery check` はビルドのたびに先に動きます。ビルドは、確認を通した各ノートブックを、ダウンロードボタン用に `dist/` へも写します。
+
+### 本番（Cloudflare Workers）
+
+```mermaid
+flowchart LR
+    BR[ブラウザー] --> W["Cloudflare Workers<br/>静的アセット（workers.dev）"]
+    D["dist/"] -- "wrangler deploy" --> W
+```
+
+[wrangler.jsonc](wrangler.jsonc) が `dist/` を静的アセットとして配るので、動かすサーバーのコードはありません。先にビルドして、`npx wrangler deploy` を実行します。
+
+## ドキュメント
+
+文書は日本語です。
+
+| 文書 | 内容 |
+|---|---|
+| [notebooks.yml](notebooks.yml) | サイト名、Colab のリンクに使うリポジトリ、ノートブックごとのプラットフォーム・手法・リンク |
+| [CLAUDE.md](CLAUDE.md) | 開発の決まり（AI エージェント向け） |
+
+## このリポジトリについて
+
+ポートフォリオとして公開している個人のプロジェクトで、2026 年 12 月に作りました。ノートブックは、Kaggle と Nishika のコンペに取り組んだ私自身のものです。秘密の情報も、コンペのデータも含みません。パターンによる秘密の検査は、完全な保証ではありません。
 
 ## ライセンス
 
