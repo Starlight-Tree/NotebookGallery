@@ -144,8 +144,6 @@ main.wide { max-width: 1120px; margin: 0 auto; padding: 40px 24px 56px; }
 main.narrow { max-width: 960px; margin: 0 auto; padding: 24px 24px 56px; }
 h1.page { margin: 0 0 28px; font-size: 26px; line-height: 1.3; }
 .narrow h1.page { margin: 4px 0 6px; line-height: 1.4; }
-.back { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; }
-.back:hover { text-decoration: underline; }
 .meta { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
 .meta a { text-decoration: none; }
 .meta a:hover { text-decoration: underline; }
@@ -205,6 +203,8 @@ body.nb { --gutter: 56px; background: var(--surface); }
   font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.1s;
 }
 .rbtn:hover::after, .rbtn:focus-visible::after { opacity: 1; }
+/* 左端の戻るボタンは、説明を右へ伸ばす */
+.back::after { left: 0; right: auto; }
 
 .notebook { padding: 8px 0 32px; }
 .md { margin: 0 0 12px; padding-left: var(--gutter); color: var(--text-body); }
