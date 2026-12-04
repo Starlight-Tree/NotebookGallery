@@ -75,7 +75,9 @@ def test_build_renders_markdown_code_and_labels(tmp_path):
     assert "<h2>見出し</h2>" in html and "<h1>" not in html.split("<article")[1]
     assert "In [1]:" in html and "Out [1]:" in html
     assert '<span class="kn">import</span>' in html
-    assert 'href="demo/"' in page(root, "index.html")
+    index = page(root, "index.html")
+    assert 'class="theme"' in index and 'class="theme"' in page(root)
+    assert 'href="demo/"' in index and 'class="cards"' in index and 'class="list"' in index
 
 
 def test_image_output_is_saved_and_used_as_card_preview(tmp_path):
@@ -160,6 +162,9 @@ def test_yml_title_links_and_unlisted_notebooks(tmp_path):
     assert "コンペのページ" in html
     assert "<h2>From notebook</h2>" in html  # 題が違うときは、本文の見出しを残す
     assert "Other" in page(root, "index.html")
+    assert "<td>Kaggle</td>" in page(root, "index.html") and "<td>LightGBM</td>" in page(
+        root, "index.html"
+    )
 
 
 def test_build_stops_on_secret_and_writes_nothing(tmp_path):

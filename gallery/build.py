@@ -272,7 +272,16 @@ def build(root: Path, out: Path) -> list[str]:
         )
         (out / slug).mkdir()
         (out / slug / "index.html").write_text(page, "utf-8")
-        cards.append({"slug": slug, "title": title, "meta": meta, "preview": assets.first})
+        cards.append(
+            {
+                "slug": slug,
+                "title": title,
+                "meta": meta,
+                "source": e.source,
+                "method": e.method,
+                "preview": assets.first,
+            }
+        )
 
     index = env.get_template("index.html").render(
         **common, root="", heading=cfg.heading, cards=cards
