@@ -1,0 +1,177 @@
+from pathlib import Path
+
+import nbformat
+import pytest
+from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
+
+from gallery.build import CheckFailed, build
+from gallery.check import scan
+
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+
+def project(tmp_path: Path, cells, yml: str = "") -> Path:
+    nb = new_notebook()
+    nb.cells = cells
+    (tmp_path / "notebooks").mkdir()
+    (tmp_path / "notebooks" / "demo.ipynb").write_text(nbformat.writes(nb), "utf-8")
+    if yml:
+        (tmp_path / "notebooks.yml").write_text(yml, "utf-8")
+    return tmp_path
+
+
+def page(root: Path, name: str = "demo/index.html") -> str:
+    return (root / "dist" / name).read_text("utf-8")
+
+
+# ---- check ----
+
+
+def test_scan_reports_rule_and_line_but_not_the_value():
+    found = scan('{\n"a": "taro@gmail.com"\n}')
+    assert found == [("email", 2)]
+    assert "taro" not in repr(found)
+
+
+def test_scan_ignores_image_blob_and_honours_allow():
+    blob = '"image/png": "iVBOR' + "A" * 50 + "AKIA" + "B" * 16 + "C" * 300 + '"'
+    assert scan(blob) == []
+    assert scan("mail me: a@b.example.org") == [("email", 1)]
+    assert scan("mail me: a@b.example.org", allow=["email"]) == []
+
+
+@pytest.mark.parametrize(
+    "text, rule",
+    [
+        ("/content/drive/MyDrive/x.csv", "drive-path"),
+        ("path /Users/taro/work", "local-path"),
+        ("AKIA" + "A" * 16, "aws-key"),
+        ('"displayName": "Taro"', "colab-user"),
+        ("-----BEGIN RSA PRIVATE KEY-----", "private-key"),
+    ],
+)
+def test_scan_rules(text, rule):
+    assert rule in [r for r, _ in scan(text)]
+
+
+# ---- build ----
+
+
+def test_build_renders_markdown_code_and_labels(tmp_path):
+    root = project(
+        tmp_path,
+        [
+            new_markdown_cell("# Title\n\n## 見出し\n\n本文"),
+            new_code_cell(
+                "import os\nx = 1\nx",
+                execution_count=1,
+                outputs=[new_output("execute_result", data={"text/plain": "1"}, execution_count=1)],
+            ),
+        ],
+    )
+    assert build(root, root / "dist") == ["demo"]
+    html = page(root)
+    assert '<h1 class="page">Title</h1>' in html
+    assert "<h2>見出し</h2>" in html and "<h1>" not in html.split("<article")[1]
+    assert "In [1]:" in html and "Out [1]:" in html
+    assert '<span class="kn">import</span>' in html
+    assert 'href="demo/"' in page(root, "index.html")
+
+
+def test_image_output_is_saved_and_used_as_card_preview(tmp_path):
+    root = project(
+        tmp_path,
+        [new_code_cell("plot()", outputs=[new_output("display_data", data={"image/png": PNG})])],
+    )
+    build(root, root / "dist")
+    assert (root / "dist" / "assets" / "demo" / "01.png").exists()
+    assert 'src="../assets/demo/01.png"' in page(root)
+    assert 'src="assets/demo/01.png"' in page(root, "index.html")
+
+
+def test_active_html_is_sandboxed_and_plain_html_is_cleaned(tmp_path):
+    root = project(
+        tmp_path,
+        [
+            new_code_cell(
+                "a",
+                outputs=[
+                    new_output(
+                        "display_data", data={"text/html": "<div><script>boom()</script></div>"}
+                    )
+                ],
+            ),
+            new_code_cell(
+                "b",
+                outputs=[
+                    new_output(
+                        "display_data",
+                        data={"text/html": "<style>p{}</style><table><tr><td>1</td></tr></table>"},
+                    )
+                ],
+            ),
+        ],
+    )
+    build(root, root / "dist")
+    html = page(root)
+    assert 'sandbox="allow-scripts"' in html and "&lt;script&gt;boom()" in html
+    assert "<td>1</td>" in html and "<style>" not in html
+
+
+def test_colab_badge_and_hide_tags(tmp_path):
+    hidden = new_code_cell("secret_step()")
+    hidden.metadata["tags"] = ["hide-cell"]
+    no_input = new_code_cell(
+        "quiet()", outputs=[new_output("stream", name="stdout", text="shown\n")]
+    )
+    no_input.metadata["tags"] = ["hide-input"]
+    root = project(
+        tmp_path,
+        [
+            new_markdown_cell(
+                '<a href="x"><img src="https://colab.research.google.com/assets/colab-badge.svg"></a>'
+            ),
+            hidden,
+            no_input,
+        ],
+    )
+    build(root, root / "dist")
+    html = page(root)
+    assert "colab-badge" not in html and "secret_step" not in html and "quiet()" not in html
+    assert "shown" in html
+
+
+def test_yml_title_links_and_unlisted_notebooks(tmp_path):
+    root = project(
+        tmp_path,
+        [new_markdown_cell("# From notebook\n\nbody")],
+        yml=(
+            "repo: me/repo\nnotebooks:\n  - file: demo.ipynb\n    title: From yml\n"
+            "    source: Kaggle\n    method: LightGBM\n    link: https://example.com/c\n"
+        ),
+    )
+    other = new_notebook()
+    other.cells = [new_markdown_cell("# Other")]
+    (root / "notebooks" / "other.ipynb").write_text(nbformat.writes(other), "utf-8")
+    assert build(root, root / "dist") == ["demo", "other"]
+    html = page(root)
+    assert "From yml" in html and "Kaggle · LightGBM" in html
+    assert "colab.research.google.com/github/me/repo/blob/main/notebooks/demo.ipynb" in html
+    assert "コンペのページ" in html
+    assert "<h2>From notebook</h2>" in html  # 題が違うときは、本文の見出しを残す
+    assert "Other" in page(root, "index.html")
+
+
+def test_build_stops_on_secret_and_writes_nothing(tmp_path):
+    root = project(tmp_path, [new_markdown_cell("連絡: taro@gmail.com")])
+    with pytest.raises(CheckFailed) as e:
+        build(root, root / "dist")
+    assert e.value.problems and "taro" not in str(e.value)
+    assert not (root / "dist").exists()
+
+
+def test_output_directory_must_be_inside_the_repo(tmp_path):
+    (tmp_path / "repo").mkdir()
+    root = project(tmp_path / "repo", [new_markdown_cell("x")])
+    with pytest.raises(ValueError):
+        build(root, tmp_path / "elsewhere")

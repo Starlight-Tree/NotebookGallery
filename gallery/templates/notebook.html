@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — {{ site_title }}{% endblock %}
+{% block main %}
+<main class="narrow">
+  <a class="back" href="../">← 作品一覧</a>
+  <h1 class="page">{{ title }}</h1>
+  {% if meta or links %}
+  <p class="meta">
+    {{ meta }}{% for label, url in links %}{% if meta or not loop.first %}　{% endif %}<a href="{{ url }}">{{ label }}</a>{% endfor %}
+
+  </p>
+  {% endif %}
+  {% if note %}
+  <p class="note">{{ note }}</p>
+  {% endif %}
+
+  <article class="notebook">
+    {% for b in blocks %}
+    {% if b.kind == "md" %}
+    <div class="md">{{ b.html }}</div>
+    {% else %}
+    {% if b.code %}
+    <div class="row">
+      <div class="lab">{% if b.n %}In [{{ b.n }}]:{% endif %}</div>
+      <div class="cell"><pre class="code">{{ b.code }}</pre></div>
+    </div>
+    {% endif %}
+    {% if b.outs %}
+    <div class="row">
+      <div class="lab">{% if b.result and b.n %}Out [{{ b.n }}]:{% endif %}</div>
+      <div class="cell">{% for o in b.outs %}{{ o }}{% endfor %}</div>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+  </article>
+</main>
+{% endblock %}
