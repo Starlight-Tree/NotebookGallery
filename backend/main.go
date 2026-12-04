@@ -1,9 +1,8 @@
-// NotebookGallery の API。引数なしは API の起動。道具は `api migrate`・`api healthcheck`。
+// NotebookGallery の API。引数なしは API の起動。道具は `api migrate`・`api seed`・`api healthcheck`。
 package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -28,10 +27,12 @@ func main() {
 		err = serve()
 	case "migrate":
 		err = runMigrate()
+	case "seed":
+		err = runSeed(os.Args[2:])
 	case "healthcheck":
 		err = healthcheck()
 	default:
-		err = fmt.Errorf("知らないコマンド: %q（serve / migrate / healthcheck）", cmd)
+		err = fmt.Errorf("知らないコマンド: %q（serve / migrate / seed / healthcheck）", cmd)
 	}
 	if err != nil {
 		slog.Error("失敗", "error", err)
@@ -39,15 +40,10 @@ func main() {
 	}
 }
 
-func port() string {
-	if p := os.Getenv("PORT"); p != "" {
-		return p
-	}
-	return "8000"
-}
+func sprintf(format string, args ...any) string { return fmt.Sprintf(format, args...) }
 
 func databaseURL() (string, error) {
-	u := os.Getenv("DATABASE_URL")
+	u := loadConfig().DatabaseURL
 	if u == "" {
 		return "", errors.New("DATABASE_URL が未設定です")
 	}
@@ -82,7 +78,7 @@ func runMigrate() error {
 // healthcheck は、コンテナの死活確認用（distroless には curl が無い）。自分の /health を呼ぶ。
 func healthcheck() error {
 	c := http.Client{Timeout: 3 * time.Second}
-	resp, err := c.Get("http://127.0.0.1:" + port() + "/health")
+	resp, err := c.Get("http://127.0.0.1:" + loadConfig().Port + "/health")
 	if err != nil {
 		return err
 	}
@@ -93,39 +89,29 @@ func healthcheck() error {
 	return nil
 }
 
-func newHandler(ping func(context.Context) error) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		w.Header().Set("Content-Type", "application/json")
-		if err := ping(ctx); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_ = json.NewEncoder(w).Encode(map[string]string{"status": "unavailable"})
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
-	})
-	return mux
-}
-
 func serve() error {
-	url, err := databaseURL()
-	if err != nil {
-		return err
+	cfg := loadConfig()
+	if cfg.DatabaseURL == "" {
+		return errors.New("DATABASE_URL が未設定です")
+	}
+	if cfg.AuthIssuer == "" || cfg.AuthJWKSURL == "" {
+		slog.Warn("AUTH_BASE_URL・AUTH_JWKS_URL が未設定です。ログインが要る操作は、すべて失敗します")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
+	s := newServer(cfg, pool)
 	srv := &http.Server{
-		Addr:              ":" + port(),
-		Handler:           newHandler(pool.Ping),
+		Addr:              ":" + cfg.Port,
+		Handler:           s.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       2 * time.Minute, // アップロードの本文を読む時間
+		WriteTimeout:      2 * time.Minute,
 	}
 	go func() {
 		<-ctx.Done()

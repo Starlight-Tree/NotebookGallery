@@ -25,7 +25,7 @@ func TestHealth(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			newHandler(c.ping).ServeHTTP(rec, httptest.NewRequest("GET", "/health", nil))
+			(&server{ping: c.ping}).routes().ServeHTTP(rec, httptest.NewRequest("GET", "/health", nil))
 			if rec.Code != c.want {
 				t.Fatalf("status = %d, want %d", rec.Code, c.want)
 			}
@@ -83,12 +83,12 @@ func TestApplyMigrations(t *testing.T) {
 	}
 
 	// 公開は、描画済みのものだけ（CHECK 制約）
-	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, original_key, visibility, status)
-		VALUES ('u1', 's1', 't', 'k', 'public', 'uploaded')`); err == nil {
+	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, visibility, status)
+		VALUES ('u1', 's1', 't', 'public', 'uploaded')`); err == nil {
 		t.Fatal("未描画のものを public にできてはいけない")
 	}
-	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, original_key, visibility, status)
-		VALUES ('u1', 's2', 't', 'k', 'public', 'rendered')`); err != nil {
+	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, visibility, status)
+		VALUES ('u1', 's2', 't', 'public', 'rendered')`); err != nil {
 		t.Fatalf("描画済みは public にできる: %v", err)
 	}
 
