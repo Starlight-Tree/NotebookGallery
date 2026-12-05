@@ -12,7 +12,7 @@ export default async function LoginPage() {
     <main className="form">
       <h1 className="pagehead">ログイン</h1>
       <p className="muted" style={{ marginBottom: 20 }}>
-        ログインすると、自分のノートブックをアップロードして、管理できます。公開したものは、ログインなしで見られます。
+        ログインすると、自分のノートブックを管理できます。公開したものは、ログインなしで見られます。
       </p>
       <LoginForm />
     </main>

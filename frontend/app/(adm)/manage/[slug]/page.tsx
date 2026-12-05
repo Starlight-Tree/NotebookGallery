@@ -1,16 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { findingAction, visibilityAction } from '../../../../src/actions/notebooks.ts';
-import DeleteButton from '../../../../src/components/DeleteButton.tsx';
-import EditForm from '../../../../src/components/EditForm.tsx';
 import { getNotebook } from '../../../../src/lib/api.ts';
 import { requireUser } from '../../../../src/lib/session.ts';
 
 export const metadata: Metadata = { title: '管理' };
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string }> };
+type Props = { params: Promise<{ slug: string }> };
 
 // 検査で見つかったものの種類（値は、画面にも API にも出さない。種類とセルの番号だけ）
 const KINDS: Record<string, string> = {
@@ -27,19 +24,12 @@ const KINDS: Record<string, string> = {
   'colab-user': 'Colab の実行者情報',
 };
 
-const MESSAGES: Record<string, string> = {
-  conflict: '公開できません。公開前の検査で見つかったものが残っています。',
-  failed: '処理できませんでした。しばらくしてから、もう一度お試しください。',
-};
-
-export default async function ManageNotebook({ params, searchParams }: Props) {
+export default async function ManageNotebook({ params }: Props) {
   await requireUser();
   const { slug } = await params;
-  const { e } = await searchParams;
   const nb = await getNotebook(slug);
   if (!nb || !nb.mine) notFound();
   const findings = nb.findings ?? [];
-  const open = nb.open_findings ?? 0;
   const isPublic = nb.visibility === 'public';
 
   return (
@@ -55,11 +45,6 @@ export default async function ManageNotebook({ params, searchParams }: Props) {
           </Link>
         </div>
       </div>
-      {e && MESSAGES[e] && (
-        <p className="err" role="alert">
-          {MESSAGES[e]}
-        </p>
-      )}
 
       <section className="panel">
         <h2>公開前の検査</h2>
@@ -68,8 +53,8 @@ export default async function ManageNotebook({ params, searchParams }: Props) {
         ) : (
           <>
             <p className="muted" style={{ marginBottom: 12 }}>
-              公開してはいけない文字列が、次の場所にありました（値は表示しません）。本物なら、ノートブックを直して上げ直してください。
-              誤検出だと確かめたものだけ、「許可」してください。許可していないものが残っていると、公開できません。
+              公開してはいけない文字列が、次の場所にありました（値は表示しません）。「許可済み」は、確かめて誤検出と分かったものです。
+              「未許可」が残っているものは、公開されません。
             </p>
             <ul className="findings">
               {findings.map((f) => (
@@ -77,14 +62,7 @@ export default async function ManageNotebook({ params, searchParams }: Props) {
                   <span>
                     {KINDS[f.kind] ?? f.kind}（{f.cell_index < 0 ? 'ノートブック全体の情報' : `${f.cell_index + 1} 番目のセル`}）
                   </span>
-                  <span className="row">
-                    <span className={`badge${f.allowed ? '' : ' warn'}`}>{f.allowed ? '許可済み' : '未許可'}</span>
-                    <form action={findingAction.bind(null, nb.slug, f.kind, f.cell_index, !f.allowed)}>
-                      <button type="submit" className="btn small">
-                        {f.allowed ? '許可を外す' : '誤検出として許可'}
-                      </button>
-                    </form>
-                  </span>
+                  <span className={`badge${f.allowed ? '' : ' warn'}`}>{f.allowed ? '許可済み' : '未許可'}</span>
                 </li>
               ))}
             </ul>
@@ -93,29 +71,11 @@ export default async function ManageNotebook({ params, searchParams }: Props) {
       </section>
 
       <section className="panel">
-        <h2>公開の設定</h2>
-        <p style={{ marginBottom: 12 }}>
+        <h2>公開の状態</h2>
+        <p>
           いまは <span className={`badge${isPublic ? ' public' : ''}`}>{isPublic ? '公開' : '非公開'}</span>
           {isPublic ? '：ログインなしで、誰でも見られます。' : '：あなただけが見られます。'}
         </p>
-        <form action={visibilityAction.bind(null, nb.slug, isPublic ? 'private' : 'public')}>
-          <button type="submit" className={`btn${isPublic ? '' : ' primary'}`} disabled={!isPublic && open > 0}>
-            {isPublic ? '非公開にする' : '公開する'}
-          </button>
-        </form>
-      </section>
-
-      <section className="panel">
-        <h2>題材などの編集</h2>
-        <EditForm nb={nb} />
-      </section>
-
-      <section className="panel">
-        <h2>削除</h2>
-        <p className="muted" style={{ marginBottom: 12 }}>
-          ノートブックと、描画した結果・図を、すべて削除します。
-        </p>
-        <DeleteButton slug={nb.slug} />
       </section>
     </main>
   );

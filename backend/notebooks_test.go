@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"math/big"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -221,7 +220,6 @@ func newEnv(t *testing.T, render func(*http.Request) (int, any), mod func(*confi
 	rend := fakeRenderer(t, render)
 	cfg := config{
 		AuthIssuer: testIssuer, AuthAudience: testAudience, AuthJWKSURL: jwks.URL, RendererURL: rend.URL,
-		MaxNotebookBytes: 1 << 20, MaxNotebooksPerUser: 5,
 	}
 	if mod != nil {
 		mod(&cfg)
@@ -261,48 +259,39 @@ func (e *env) do(method, path, token, contentType string, body io.Reader) resp {
 	return resp{code: rec.Code, body: rec.Body.Bytes(), hdr: rec.Header()}
 }
 
-func multipartBody(t *testing.T, file string, fields map[string]string) (string, io.Reader) {
+// add は、ノートブックを 1 本取り込む（seed と同じ ingest。画面や API からのアップロードは無い）。応答の形（viewOf）を map にして返す。
+func (e *env) add(t *testing.T, owner string, fields map[string]string, opts ...ingestOpts) map[string]any {
 	t.Helper()
-	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
-	if file != "" {
-		fw, _ := w.CreateFormFile("file", "my notebook.ipynb")
-		_, _ = fw.Write([]byte(file))
+	var o ingestOpts
+	if len(opts) > 0 {
+		o = opts[0]
 	}
-	for k, v := range fields {
-		_ = w.WriteField(k, v)
+	meta := notebookMeta{Title: fields["title"], Platform: fields["platform"], Method: fields["method"], CompetitionURL: fields["competition_url"], ColabPath: fields["colab_path"]}
+	res, he := e.s.ingest(context.Background(), owner, "my notebook.ipynb", []byte(nbJSON), meta, o)
+	if he != nil {
+		t.Fatalf("取り込み: %d %s", he.status, he.detail)
 	}
-	_ = w.Close()
-	return w.FormDataContentType(), &buf
-}
-
-func (e *env) upload(t *testing.T, token, file string, fields map[string]string) resp {
-	ct, body := multipartBody(t, file, fields)
-	return e.do("POST", "/notebooks", token, ct, body)
-}
-
-func (e *env) patch(token, slug, body string) resp {
-	return e.do("PATCH", "/notebooks/"+slug, token, "application/json", strings.NewReader(body))
+	v := viewOf(res.Notebook, true)
+	open := countOpen(res.Findings)
+	v.OpenFindings = &open
+	v.Findings = res.Findings
+	b, _ := json.Marshal(v)
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	return m
 }
 
 const nbJSON = `{"cells":[],"metadata":{},"nbformat":4,"nbformat_minor":5}`
 
 // ---- 取り込みと権限 ----
 
-func TestUploadAndVisibility(t *testing.T) {
+func TestIngestAndVisibility(t *testing.T) {
 	e := newEnv(t, okRender(), nil)
 	a, b := e.token(t, userA), e.token(t, userB)
 
-	if r := e.upload(t, "", nbJSON, nil); r.code != 401 {
-		t.Fatalf("ログインなしは 401: %d", r.code)
-	}
-	r := e.upload(t, a, nbJSON, map[string]string{"platform": "Kaggle", "method": "LightGBM", "competition_url": "https://example.com/c"})
-	if r.code != 201 {
-		t.Fatalf("アップロード: %d %s", r.code, r.body)
-	}
-	v := r.json(t)
+	v := e.add(t, userA, map[string]string{"platform": "Kaggle", "method": "LightGBM", "competition_url": "https://example.com/c"})
 	slug := v["slug"].(string)
-	// 題は、フォームが無ければ renderer が返した先頭の見出し。slug は、ASCII にならなければファイル名（"my notebook"）から
+	// 題は、指定が無ければ renderer が返した先頭の見出し。slug は、ASCII にならなければファイル名（"my notebook"）から
 	if v["title"] != "先頭の題" || slug != "my-notebook" || v["status"] != "rendered" || v["visibility"] != "private" || v["mine"] != true {
 		t.Fatalf("取り込みの結果が違う: %v", v)
 	}
@@ -333,50 +322,49 @@ func TestUploadAndVisibility(t *testing.T) {
 		t.Fatalf("原本のダウンロード: %q %v", dl.body, dl.hdr)
 	}
 
-	// 他人は編集・削除できない（404）
-	if r := e.patch(b, slug, `{"title":"x"}`); r.code != 404 {
-		t.Fatalf("他人の編集は 404: %d", r.code)
-	}
-	if r := e.do("DELETE", "/notebooks/"+slug, b, "", nil); r.code != 404 {
-		t.Fatalf("他人の削除は 404: %d", r.code)
-	}
-
-	// 公開にすると、誰でも見られる。一覧にも出る
-	if r := e.patch(a, slug, `{"visibility":"public","title":"公開した題","platform":"Nishika"}`); r.code != 200 {
-		t.Fatalf("公開: %d %s", r.code, r.body)
+	// 公開（描画済みのとき、取り込みで指定する）は、誰でも見られる。一覧にも出る
+	pub := e.add(t, userA, map[string]string{"title": "公開した題", "platform": "Nishika"}, ingestOpts{Visibility: "public"})
+	pslug := pub["slug"].(string)
+	if pub["visibility"] != "public" {
+		t.Fatalf("公開で取り込めない: %v", pub)
 	}
 	for _, path := range []string{"", "/article", "/assets/01.png", "/download"} {
-		if r := e.do("GET", "/notebooks/"+slug+path, "", "", nil); r.code != 200 {
+		if r := e.do("GET", "/notebooks/"+pslug+path, "", "", nil); r.code != 200 {
 			t.Errorf("公開後の未ログイン %s: %d", path, r.code)
 		}
 	}
-	pub := e.do("GET", "/notebooks", "", "", nil)
-	var list []map[string]any
-	_ = json.Unmarshal(pub.body, &list)
-	if len(list) != 1 || list[0]["title"] != "公開した題" || list[0]["platform"] != "Nishika" {
-		t.Fatalf("公開の一覧: %s", pub.body)
+	list := e.do("GET", "/notebooks", "", "", nil)
+	var items []map[string]any
+	_ = json.Unmarshal(list.body, &items)
+	if len(items) != 1 || items[0]["title"] != "公開した題" || items[0]["platform"] != "Nishika" {
+		t.Fatalf("公開の一覧: %s", list.body)
 	}
 	// 公開の応答には、検査の結果や持ち主の印を入れない
-	if _, has := e.do("GET", "/notebooks/"+slug, "", "", nil).json(t)["findings"]; has {
+	if _, has := e.do("GET", "/notebooks/"+pslug, "", "", nil).json(t)["findings"]; has {
 		t.Fatal("公開の応答に findings を入れない")
 	}
 
-	// 削除すると、ファイルも消える
-	if r := e.do("DELETE", "/notebooks/"+slug, a, "", nil); r.code != 204 {
-		t.Fatalf("削除: %d", r.code)
-	}
-	var files int
-	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM notebook_files`).Scan(&files)
-	if files != 0 {
-		t.Fatalf("ファイルが残っている: %d", files)
+	// 書き込みの経路は無い（登録しない）。同じ道に GET がある所は 405、道ごと無い所は 404
+	for _, c := range []struct {
+		method, path string
+		want         int
+	}{
+		{"POST", "/notebooks", 405},
+		{"PATCH", "/notebooks/" + slug, 405},
+		{"DELETE", "/notebooks/" + slug, 405},
+		{"PUT", "/notebooks/" + slug + "/findings", 404},
+	} {
+		if r := e.do(c.method, c.path, a, "application/json", strings.NewReader("{}")); r.code != c.want {
+			t.Errorf("%s %s は %d: %d", c.method, c.path, c.want, r.code)
+		}
 	}
 }
 
 func TestMineList(t *testing.T) {
 	e := newEnv(t, okRender(), nil)
-	a, b := e.token(t, userA), e.token(t, userB)
-	e.upload(t, a, nbJSON, map[string]string{"title": "A の 1"})
-	e.upload(t, b, nbJSON, map[string]string{"title": "B の 1"})
+	a := e.token(t, userA)
+	e.add(t, userA, map[string]string{"title": "A の 1"})
+	e.add(t, userB, map[string]string{"title": "B の 1"})
 	r := e.do("GET", "/me/notebooks", a, "", nil)
 	var list []map[string]any
 	_ = json.Unmarshal(r.body, &list)
@@ -388,86 +376,43 @@ func TestMineList(t *testing.T) {
 	}
 }
 
-func TestFindingsGatePublishing(t *testing.T) {
+func TestFindingsKeepNotebookPrivate(t *testing.T) {
 	e := newEnv(t, okRender(map[string]any{"kind": "email", "cell_index": 2}, map[string]any{"kind": "drive-path", "cell_index": 4}), nil)
-	a := e.token(t, userA)
-	v := e.upload(t, a, nbJSON, map[string]string{"title": "検査あり"}).json(t)
-	slug := v["slug"].(string)
-	if v["status"] != "checked" || v["open_findings"] != float64(2) {
-		t.Fatalf("見つかったものがあれば checked: %v", v)
+	// 未許可の検査結果があれば、公開を求めても非公開の checked になる
+	v := e.add(t, userA, map[string]string{"title": "検査あり"}, ingestOpts{Visibility: "public"})
+	if v["status"] != "checked" || v["visibility"] != "private" || v["open_findings"] != float64(2) {
+		t.Fatalf("見つかったものがあれば checked・非公開: %v", v)
 	}
-	if r := e.patch(a, slug, `{"visibility":"public"}`); r.code != 409 {
-		t.Fatalf("未許可があれば公開できない: %d %s", r.code, r.body)
+	// 1 件だけ許可しても、残りがあれば同じ
+	v = e.add(t, userA, map[string]string{"title": "一部だけ許可"}, ingestOpts{Visibility: "public", AllowKinds: []string{"email"}})
+	if v["status"] != "checked" || v["visibility"] != "private" || v["open_findings"] != float64(1) {
+		t.Fatalf("残りがあれば checked・非公開: %v", v)
 	}
-	allow := func(kind string, cell int, ok bool) resp {
-		return e.do("PUT", "/notebooks/"+slug+"/findings", a, "application/json", strings.NewReader(fmt.Sprintf(`{"kind":%q,"cell_index":%d,"allowed":%v}`, kind, cell, ok)))
+	// すべて許可（確認済みの誤検出）なら、rendered で公開できる。許可の印は残る
+	v = e.add(t, userA, map[string]string{"title": "すべて許可"}, ingestOpts{Visibility: "public", AllowKinds: []string{"email", "drive-path"}})
+	if v["status"] != "rendered" || v["visibility"] != "public" || v["open_findings"] != float64(0) {
+		t.Fatalf("すべて許可なら rendered・公開: %v", v)
 	}
-	if r := allow("email", 2, true); r.code != 200 || r.json(t)["status"] != "checked" {
-		t.Fatalf("1 件だけ許可: %d %s", r.code, r.body)
-	}
-	if r := allow("nope", 1, true); r.code != 404 {
-		t.Fatalf("無い検査結果は 404: %d", r.code)
-	}
-	if r := allow("drive-path", 4, true); r.code != 200 || r.json(t)["status"] != "rendered" {
-		t.Fatalf("すべて許可で rendered: %d %s", r.code, r.body)
-	}
-	if r := e.patch(a, slug, `{"visibility":"public"}`); r.code != 200 {
-		t.Fatalf("公開できる: %d %s", r.code, r.body)
-	}
-	// 許可を外すと、非公開に戻る
-	if r := allow("drive-path", 4, false); r.json(t)["visibility"] != "private" || r.json(t)["status"] != "checked" {
-		t.Fatalf("許可を外すと非公開に戻る: %s", r.body)
-	}
-	// 他人は許可できない
-	b := e.token(t, userB)
-	if r := e.do("PUT", "/notebooks/"+slug+"/findings", b, "application/json", strings.NewReader(`{"kind":"email","cell_index":2,"allowed":true}`)); r.code != 404 {
-		t.Fatalf("他人は 404: %d", r.code)
-	}
-}
-
-func TestUploadLimitsAndErrors(t *testing.T) {
-	e := newEnv(t, okRender(), func(c *config) { c.MaxNotebookBytes = 200; c.MaxNotebooksPerUser = 1 })
-	a := e.token(t, userA)
-	if r := e.upload(t, a, `{"a":"`+strings.Repeat("x", 300)+`"}`, nil); r.code != 413 {
-		t.Fatalf("大きすぎる: %d", r.code)
-	}
-	if r := e.upload(t, a, `not json`, nil); r.code != 422 {
-		t.Fatalf("JSON でない: %d", r.code)
-	}
-	if r := e.upload(t, a, "", nil); r.code != 400 {
-		t.Fatalf("ファイルなし: %d", r.code)
-	}
-	for name, f := range map[string]map[string]string{
-		"URL の形": {"competition_url": "javascript:alert(1)"},
-		"長すぎる題":  {"title": strings.Repeat("あ", 201)},
-		"colab":  {"colab_path": "../../etc/passwd"},
-		"colab2": {"colab_path": "a b"},
-	} {
-		if r := e.upload(t, a, nbJSON, f); r.code != 400 {
-			t.Errorf("%s は 400: %d", name, r.code)
+	for _, f := range v["findings"].([]any) {
+		if f.(map[string]any)["allowed"] != true {
+			t.Fatalf("許可の印: %v", v["findings"])
 		}
-	}
-	if r := e.do("POST", "/notebooks", a, "application/json", strings.NewReader(nbJSON)); r.code != 400 {
-		t.Fatalf("multipart でない: %d", r.code)
-	}
-	if r := e.upload(t, a, nbJSON, nil); r.code != 201 {
-		t.Fatalf("1 件目: %d %s", r.code, r.body)
-	}
-	if r := e.upload(t, a, nbJSON, nil); r.code != 409 {
-		t.Fatalf("件数の上限: %d", r.code)
 	}
 }
 
 func TestRendererFailures(t *testing.T) {
 	status := 422
 	e := newEnv(t, func(*http.Request) (int, any) { return status, map[string]string{"error": "x"} }, nil)
-	a := e.token(t, userA)
-	if r := e.upload(t, a, nbJSON, nil); r.code != 422 || strings.Contains(string(r.body), "x") && !strings.Contains(string(r.body), "ノートブック") {
-		t.Fatalf("renderer が 422: %d %s", r.code, r.body)
+	ingest := func() *httpError {
+		_, he := e.s.ingest(context.Background(), userA, "my notebook.ipynb", []byte(nbJSON), notebookMeta{}, ingestOpts{})
+		return he
+	}
+	if he := ingest(); he == nil || he.status != 422 || he.detail != detailRenderFailed {
+		t.Fatalf("renderer が 422: %v", he)
 	}
 	status = 500
-	if r := e.upload(t, a, nbJSON, nil); r.code != 502 {
-		t.Fatalf("renderer が落ちている: %d", r.code)
+	if he := ingest(); he == nil || he.status != 502 {
+		t.Fatalf("renderer が落ちている: %v", he)
 	}
 	var n int
 	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM notebooks`).Scan(&n)
@@ -478,9 +423,8 @@ func TestRendererFailures(t *testing.T) {
 
 func TestSlugsAreUnique(t *testing.T) {
 	e := newEnv(t, okRender(), nil)
-	a := e.token(t, userA)
-	s1 := e.upload(t, a, nbJSON, map[string]string{"title": "Same Title"}).json(t)["slug"]
-	s2 := e.upload(t, a, nbJSON, map[string]string{"title": "Same Title"}).json(t)["slug"]
+	s1 := e.add(t, userA, map[string]string{"title": "Same Title"})["slug"]
+	s2 := e.add(t, userA, map[string]string{"title": "Same Title"})["slug"]
 	if s1 != "same-title" || s2 != "same-title-2" {
 		t.Fatalf("slug: %v %v", s1, s2)
 	}
@@ -502,16 +446,12 @@ func TestSecurityHeadersAndBadPaths(t *testing.T) {
 		t.Errorf("パスの .. は通らない: %d", code)
 	}
 	// 不正なトークンは、未ログインとして扱う（公開は見られる・非公開は 404・書き込みは 401）
-	a := e.token(t, userA)
-	slug := e.upload(t, a, nbJSON, map[string]string{"title": "T"}).json(t)["slug"].(string)
+	slug := e.add(t, userA, map[string]string{"title": "T"})["slug"].(string)
 	if code := e.do("GET", "/notebooks/"+slug, "garbage", "", nil).code; code != 404 {
 		t.Errorf("非公開は、不正なトークンでは 404: %d", code)
 	}
-	e.patch(a, slug, `{"visibility":"public"}`)
-	if code := e.do("GET", "/notebooks/"+slug, "garbage", "", nil).code; code != 200 {
+	pub := e.add(t, userA, map[string]string{"title": "P"}, ingestOpts{Visibility: "public"})["slug"].(string)
+	if code := e.do("GET", "/notebooks/"+pub, "garbage", "", nil).code; code != 200 {
 		t.Errorf("公開は、不正なトークンでも見られる: %d", code)
-	}
-	if code := e.upload(t, "garbage", nbJSON, nil).code; code != 401 {
-		t.Errorf("書き込みは、不正なトークンで 401: %d", code)
 	}
 }

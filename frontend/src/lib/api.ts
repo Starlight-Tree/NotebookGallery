@@ -38,7 +38,7 @@ async function detailOf(res: Response): Promise<string> {
   return FALLBACK;
 }
 
-type Init = { method?: string; json?: unknown; form?: FormData; auth?: boolean };
+type Init = { auth?: boolean };
 
 /** API を呼ぶ。auth: true のときは、ログイン中の人の JWT を付ける（無ければ付けない）。 */
 export async function apiFetch(path: string, init: Init = {}): Promise<Response | null> {
@@ -47,15 +47,8 @@ export async function apiFetch(path: string, init: Init = {}): Promise<Response 
     const token = await userToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
-  let body: BodyInit | undefined;
-  if (init.json !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(init.json);
-  } else if (init.form) {
-    body = init.form;
-  }
   try {
-    return await fetch(`${BASE}${path}`, { method: init.method ?? 'GET', headers, body, cache: 'no-store', signal: AbortSignal.timeout(90_000) });
+    return await fetch(`${BASE}${path}`, { headers, cache: 'no-store', signal: AbortSignal.timeout(30_000) });
   } catch {
     return null; // 届かない（API が落ちている・時間切れ）
   }
@@ -65,7 +58,6 @@ export async function apiJson<T>(path: string, init: Init = {}): Promise<ApiResu
   const res = await apiFetch(path, init);
   if (!res) return { ok: false, status: 503, detail: FALLBACK };
   if (!res.ok) return { ok: false, status: res.status, detail: await detailOf(res) };
-  if (res.status === 204) return { ok: true, data: undefined as T };
   return { ok: true, data: (await res.json()) as T };
 }
 

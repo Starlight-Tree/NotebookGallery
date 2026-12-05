@@ -110,7 +110,7 @@ func serve() error {
 		Addr:              ":" + cfg.Port,
 		Handler:           s.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       2 * time.Minute, // アップロードの本文を読む時間
+		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      2 * time.Minute,
 	}
 	go func() {

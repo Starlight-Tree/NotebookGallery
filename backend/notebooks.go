@@ -2,12 +2,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"mime"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -31,13 +27,10 @@ var (
 )
 
 const (
-	maxTitleRunes   = 200
-	maxPlatform     = 60
-	maxMethodRunes  = 200
-	maxURLBytes     = 500
-	maxFieldBytes   = 2048 // 受け取る 1 項目（文字）の上限
-	multipartExtra  = 64 << 10
-	maxJSONBodySize = 16 << 10
+	maxTitleRunes  = 200
+	maxPlatform    = 60
+	maxMethodRunes = 200
+	maxURLBytes    = 500
 )
 
 type notebook struct {
@@ -173,13 +166,12 @@ func (s *server) freeSlug(ctx context.Context, candidates ...string) (string, *h
 	return "", newHTTPError(http.StatusConflict, detailConflict)
 }
 
-// ---- 取り込み（アップロードと seed が共有） ----
+// ---- 取り込み（seed 用。画面・API からのアップロードは無い。ノートブックは持ち主が直に入れる） ----
 
 type ingestOpts struct {
 	Slug       string   // 空なら、title・ファイル名から作る（seed が固定したいとき）
 	Visibility string   // "public" は、描画済み（検査で見つかったものが無い）ときだけ
 	AllowKinds []string // 検査で見つかった規則のうち、確認済みの誤検出として許可するもの（seed だけ）
-	SkipQuota  bool
 }
 
 type ingestResult struct {
@@ -189,15 +181,6 @@ type ingestResult struct {
 
 func (s *server) ingest(ctx context.Context, owner, filename string, body []byte, meta notebookMeta, opts ingestOpts) (ingestResult, *httpError) {
 	var zero ingestResult
-	if !opts.SkipQuota {
-		var count int
-		if err := s.db.QueryRow(ctx, `SELECT count(*) FROM notebooks WHERE owner_id = $1`, owner).Scan(&count); err != nil {
-			return zero, dbFailure(err)
-		}
-		if count >= s.cfg.MaxNotebooksPerUser {
-			return zero, newHTTPError(http.StatusConflict, detailQuota)
-		}
-	}
 	stem := strings.TrimSuffix(filename, ".ipynb")
 	slug := opts.Slug
 	if slug == "" {
@@ -323,21 +306,6 @@ func (s *server) loadVisible(ctx context.Context, r *http.Request) (notebook, bo
 		return n, false, newHTTPError(http.StatusNotFound, detailNotFound)
 	}
 	return n, mine, nil
-}
-
-func (s *server) loadOwned(ctx context.Context, r *http.Request) (notebook, *httpError) {
-	who, e := s.requireIdentity(r)
-	if e != nil {
-		return notebook{}, e
-	}
-	n, e := s.loadBySlug(ctx, r.PathValue("slug"))
-	if e != nil {
-		return n, e
-	}
-	if n.OwnerID != who.Sub {
-		return n, newHTTPError(http.StatusNotFound, detailNotFound)
-	}
-	return n, nil
 }
 
 func (s *server) findingsOf(ctx context.Context, id int64) ([]findingView, error) {
@@ -524,230 +492,3 @@ func (s *server) getDownload(w http.ResponseWriter, r *http.Request) *httpError 
 }
 
 // ---- 書き込み（持ち主だけ） ----
-
-// readUpload は multipart の本文から、ファイル（上限つき）と項目を読む。一時ファイルは作らない。
-func readUpload(w http.ResponseWriter, r *http.Request, maxBytes int64) ([]byte, string, map[string]string, *httpError) {
-	mt, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mt != "multipart/form-data" || params["boundary"] == "" {
-		return nil, "", nil, badRequest()
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+multipartExtra)
-	mr := multipart.NewReader(r.Body, params["boundary"])
-	var file []byte
-	var filename string
-	fields := map[string]string{}
-	for {
-		part, err := mr.NextPart()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			var tooBig *http.MaxBytesError
-			if errors.As(err, &tooBig) {
-				return nil, "", nil, newHTTPError(http.StatusRequestEntityTooLarge, detailTooLarge)
-			}
-			return nil, "", nil, badRequest()
-		}
-		name := part.FormName()
-		if name == "file" {
-			b, err := io.ReadAll(io.LimitReader(part, maxBytes+1))
-			if err != nil {
-				var tooBig *http.MaxBytesError
-				if errors.As(err, &tooBig) {
-					return nil, "", nil, newHTTPError(http.StatusRequestEntityTooLarge, detailTooLarge)
-				}
-				return nil, "", nil, badRequest()
-			}
-			if int64(len(b)) > maxBytes {
-				return nil, "", nil, newHTTPError(http.StatusRequestEntityTooLarge, detailTooLarge)
-			}
-			file, filename = b, part.FileName()
-			continue
-		}
-		b, err := io.ReadAll(io.LimitReader(part, maxFieldBytes+1))
-		if err != nil || len(b) > maxFieldBytes {
-			return nil, "", nil, badRequest()
-		}
-		fields[name] = strings.TrimSpace(string(b))
-	}
-	if len(file) == 0 {
-		return nil, "", nil, badRequest()
-	}
-	return file, filename, fields, nil
-}
-
-func (s *server) upload(w http.ResponseWriter, r *http.Request) *httpError {
-	who, e := s.requireIdentity(r)
-	if e != nil {
-		return e
-	}
-	file, filename, f, e := readUpload(w, r, s.cfg.MaxNotebookBytes)
-	if e != nil {
-		return e
-	}
-	if !json.Valid(file) {
-		return newHTTPError(http.StatusUnprocessableEntity, detailRenderFailed)
-	}
-	meta := notebookMeta{Title: f["title"], Platform: f["platform"], Method: f["method"], CompetitionURL: f["competition_url"], ColabPath: f["colab_path"]}
-	if e := checkMeta(meta); e != nil {
-		return e
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), renderTimeout+dbTimeout)
-	defer cancel()
-	res, e := s.ingest(ctx, who.Sub, filename, file, meta, ingestOpts{})
-	if e != nil {
-		return e
-	}
-	v := viewOf(res.Notebook, true)
-	open := countOpen(res.Findings)
-	v.OpenFindings = &open
-	v.Findings = res.Findings
-	writeJSON(w, http.StatusCreated, v)
-	return nil
-}
-
-type patchBody struct {
-	Title          *string `json:"title"`
-	Platform       *string `json:"platform"`
-	Method         *string `json:"method"`
-	CompetitionURL *string `json:"competition_url"`
-	ColabPath      *string `json:"colab_path"`
-	Visibility     *string `json:"visibility"`
-}
-
-func readJSONBody(w http.ResponseWriter, r *http.Request, v any) *httpError {
-	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodySize)
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		return badRequest()
-	}
-	return nil
-}
-
-func (s *server) patchNotebook(w http.ResponseWriter, r *http.Request) *httpError {
-	var body patchBody
-	if e := readJSONBody(w, r, &body); e != nil {
-		return e
-	}
-	ctx, cancel := dbContext(r)
-	defer cancel()
-	n, e := s.loadOwned(ctx, r)
-	if e != nil {
-		return e
-	}
-	meta := notebookMeta{Title: n.Title, Platform: n.Platform, Method: n.Method, CompetitionURL: n.CompetitionURL, ColabPath: n.ColabPath}
-	if body.Title != nil {
-		meta.Title = strings.TrimSpace(*body.Title)
-		if meta.Title == "" {
-			return badRequest()
-		}
-	}
-	if body.Platform != nil {
-		meta.Platform = strings.TrimSpace(*body.Platform)
-	}
-	if body.Method != nil {
-		meta.Method = strings.TrimSpace(*body.Method)
-	}
-	if body.CompetitionURL != nil {
-		meta.CompetitionURL = strings.TrimSpace(*body.CompetitionURL)
-	}
-	if body.ColabPath != nil {
-		meta.ColabPath = strings.TrimSpace(*body.ColabPath)
-	}
-	if e := checkMeta(meta); e != nil {
-		return e
-	}
-	visibility := n.Visibility
-	if body.Visibility != nil {
-		if *body.Visibility != "public" && *body.Visibility != "private" {
-			return badRequest()
-		}
-		visibility = *body.Visibility
-	}
-	if visibility == "public" && n.Status != "rendered" {
-		return newHTTPError(http.StatusConflict, detailNeedsApproval)
-	}
-	updated, err := scanNotebook(s.db.QueryRow(ctx,
-		`UPDATE notebooks SET title = $1, platform = $2, method = $3, competition_url = $4, colab_path = $5, visibility = $6, updated_at = now()
-		 WHERE id = $7 AND owner_id = $8 RETURNING `+nbColumns,
-		meta.Title, meta.Platform, meta.Method, meta.CompetitionURL, meta.ColabPath, visibility, n.ID, n.OwnerID))
-	if err != nil {
-		return dbFailure(err)
-	}
-	v, e := s.ownerView(ctx, updated)
-	if e != nil {
-		return e
-	}
-	writeJSON(w, http.StatusOK, v)
-	return nil
-}
-
-func (s *server) deleteNotebook(w http.ResponseWriter, r *http.Request) *httpError {
-	ctx, cancel := dbContext(r)
-	defer cancel()
-	n, e := s.loadOwned(ctx, r)
-	if e != nil {
-		return e
-	}
-	if _, err := s.db.Exec(ctx, `DELETE FROM notebooks WHERE id = $1 AND owner_id = $2`, n.ID, n.OwnerID); err != nil {
-		return dbFailure(err)
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-type findingBody struct {
-	Kind      string `json:"kind"`
-	CellIndex int    `json:"cell_index"`
-	Allowed   bool   `json:"allowed"`
-}
-
-// putFinding は、検査で見つかった 1 件を、誤検出として許可する（または許可を外す）。
-// 未許可のものが無くなれば描画済みになり、公開できる。未許可が残れば、公開中でも非公開に戻す。
-func (s *server) putFinding(w http.ResponseWriter, r *http.Request) *httpError {
-	var body findingBody
-	if e := readJSONBody(w, r, &body); e != nil {
-		return e
-	}
-	if !kindPattern.MatchString(body.Kind) || body.CellIndex < -1 {
-		return badRequest()
-	}
-	ctx, cancel := dbContext(r)
-	defer cancel()
-	n, e := s.loadOwned(ctx, r)
-	if e != nil {
-		return e
-	}
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return dbFailure(err)
-	}
-	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	tag, err := tx.Exec(ctx, `UPDATE notebook_findings SET allowed = $1 WHERE notebook_id = $2 AND kind = $3 AND cell_index = $4`,
-		body.Allowed, n.ID, body.Kind, body.CellIndex)
-	if err != nil {
-		return dbFailure(err)
-	}
-	if tag.RowsAffected() == 0 {
-		return newHTTPError(http.StatusNotFound, detailNotFound)
-	}
-	updated, err := scanNotebook(tx.QueryRow(ctx,
-		`UPDATE notebooks SET
-		   status = CASE WHEN EXISTS (SELECT 1 FROM notebook_findings WHERE notebook_id = notebooks.id AND NOT allowed) THEN 'checked' ELSE 'rendered' END,
-		   visibility = CASE WHEN EXISTS (SELECT 1 FROM notebook_findings WHERE notebook_id = notebooks.id AND NOT allowed) THEN 'private' ELSE visibility END,
-		   updated_at = now()
-		 WHERE id = $1 RETURNING `+nbColumns, n.ID))
-	if err != nil {
-		return dbFailure(err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return dbFailure(err)
-	}
-	v, e := s.ownerView(ctx, updated)
-	if e != nil {
-		return e
-	}
-	writeJSON(w, http.StatusOK, v)
-	return nil
-}

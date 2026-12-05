@@ -15,16 +15,13 @@ export default async function ManagePage() {
     <main className="manage">
       <div className="pagehead">
         <h1>自分のノートブック</h1>
-        <Link className="btn primary" href="/manage/new">
-          アップロード
-        </Link>
       </div>
       {!r.ok ? (
         <p className="err" role="alert">
           {r.detail}
         </p>
       ) : r.data.length === 0 ? (
-        <p className="muted empty">まだありません。出力つきの .ipynb をアップロードしてください。</p>
+        <p className="muted empty">まだありません。</p>
       ) : (
         <div className="list show">
           <table>

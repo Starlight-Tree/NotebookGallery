@@ -87,7 +87,7 @@ func runSeed(args []string) error {
 		if he := checkMeta(meta); he != nil {
 			return fmt.Errorf("%s: 項目が不正です", e.Slug)
 		}
-		res, he := s.ingest(ctx, owner, e.File, body, meta, ingestOpts{Slug: e.Slug, Visibility: "public", AllowKinds: e.Allow, SkipQuota: true})
+		res, he := s.ingest(ctx, owner, e.File, body, meta, ingestOpts{Slug: e.Slug, Visibility: "public", AllowKinds: e.Allow})
 		if he != nil {
 			return fmt.Errorf("%s: %s", e.Slug, he.detail)
 		}

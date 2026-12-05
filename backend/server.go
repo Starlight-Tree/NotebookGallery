@@ -14,18 +14,15 @@ import (
 
 // エラー本文は固定の文。例外の文字列・パス・接続先を、応答にもログにも出さない。
 const (
-	detailNotLoggedIn   = "ログインしてください"
-	detailNotFound      = "見つかりません"
-	detailAuthDown      = "ログインを確認できませんでした。しばらくしてから、もう一度お試しください"
-	detailBadRequest    = "リクエストが正しくありません"
-	detailTooLarge      = "ファイルが大きすぎます"
-	detailRenderFailed  = "読み込めないノートブックです"
-	detailRenderDown    = "ノートブックを処理できませんでした。しばらくしてから、もう一度お試しください"
-	detailQuota         = "アップロードできる件数の上限に達しています。不要なものを削除してください"
-	detailNeedsApproval = "公開できません。公開前の検査で見つかったものがあります"
-	detailConflict      = "もう一度お試しください"
-	detailInternal      = "サーバーでエラーが起きました"
-	dbTimeout           = 10 * time.Second
+	detailNotLoggedIn  = "ログインしてください"
+	detailNotFound     = "見つかりません"
+	detailAuthDown     = "ログインを確認できませんでした。しばらくしてから、もう一度お試しください"
+	detailBadRequest   = "リクエストが正しくありません"
+	detailRenderFailed = "読み込めないノートブックです"
+	detailRenderDown   = "ノートブックを処理できませんでした。しばらくしてから、もう一度お試しください"
+	detailConflict     = "もう一度お試しください"
+	detailInternal     = "サーバーでエラーが起きました"
+	dbTimeout          = 10 * time.Second
 )
 
 type httpError struct {
@@ -100,12 +97,8 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("GET /notebooks", s.h(s.listPublic))
-	mux.HandleFunc("POST /notebooks", s.h(s.upload))
 	mux.HandleFunc("GET /me/notebooks", s.h(s.listMine))
 	mux.HandleFunc("GET /notebooks/{slug}", s.h(s.getNotebook))
-	mux.HandleFunc("PATCH /notebooks/{slug}", s.h(s.patchNotebook))
-	mux.HandleFunc("DELETE /notebooks/{slug}", s.h(s.deleteNotebook))
-	mux.HandleFunc("PUT /notebooks/{slug}/findings", s.h(s.putFinding))
 	mux.HandleFunc("GET /notebooks/{slug}/article", s.h(s.getArticle))
 	mux.HandleFunc("GET /notebooks/{slug}/assets/{name}", s.h(s.getAsset))
 	mux.HandleFunc("GET /notebooks/{slug}/download", s.h(s.getDownload))

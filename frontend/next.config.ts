@@ -12,8 +12,6 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
   // 応答に X-Powered-By: Next.js を付けない
   poweredByHeader: false,
-  // ノートブックのアップロード（サーバーアクション）の本文の上限。API 側の上限（既定 5 MB）より少し大きくしておく
-  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders({ production: process.env.NODE_ENV === 'production' }) }];
   },
