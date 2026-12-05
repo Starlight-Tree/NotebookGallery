@@ -68,7 +68,7 @@ export default function ListView({ items }: { items: Item[] }) {
             <div className="thumb">
               {c.preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/${c.slug}/assets/${c.preview}`} alt="" loading="lazy" />
+                <img src={`/${c.slug}/assets/${c.preview}`} className={c.preview === 'cover.jpg' ? 'cover' : undefined} alt="" loading="lazy" />
               ) : (
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="5" y="3" width="14" height="18" rx="2" />

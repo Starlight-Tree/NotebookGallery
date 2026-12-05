@@ -360,6 +360,24 @@ func TestIngestAndVisibility(t *testing.T) {
 	}
 }
 
+// seed の cover（同じ名前の .jpg）は、カードの画像（preview）になり、図と同じ道で配られる
+func TestCoverBecomesPreview(t *testing.T) {
+	e := newEnv(t, okRender(), nil)
+	jpg := []byte("\xff\xd8\xff\xe0jpeg")
+	v := e.add(t, userA, map[string]string{"title": "表紙つき"}, ingestOpts{Visibility: "public", Cover: jpg})
+	if v["preview"] != "cover.jpg" {
+		t.Fatalf("preview: %v", v["preview"])
+	}
+	r := e.do("GET", "/notebooks/"+v["slug"].(string)+"/assets/cover.jpg", "", "", nil)
+	if r.code != 200 || r.hdr.Get("Content-Type") != "image/jpeg" || !bytes.Equal(r.body, jpg) {
+		t.Fatalf("cover の配信: %d %v", r.code, r.hdr)
+	}
+	// 指定が無ければ、これまでどおり最初の図
+	if p := e.add(t, userA, map[string]string{"title": "表紙なし"})["preview"]; p != "01.png" {
+		t.Fatalf("cover が無いときの preview: %v", p)
+	}
+}
+
 func TestMineList(t *testing.T) {
 	e := newEnv(t, okRender(), nil)
 	a := e.token(t, userA)

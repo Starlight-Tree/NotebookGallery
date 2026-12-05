@@ -92,6 +92,18 @@ def test_image_output_is_saved_and_used_as_card_preview(tmp_path):
     assert 'src="assets/demo/01.png"' in page(root, "index.html")
 
 
+def test_cover_jpg_next_to_the_notebook_replaces_the_card_preview(tmp_path):
+    root = project(
+        tmp_path,
+        [new_code_cell("plot()", outputs=[new_output("display_data", data={"image/png": PNG})])],
+    )
+    (root / "notebooks" / "demo.jpg").write_bytes(b"\xff\xd8\xff\xe0jpeg")
+    build(root, root / "dist")
+    assert (root / "dist" / "assets" / "demo" / "cover.jpg").read_bytes() == b"\xff\xd8\xff\xe0jpeg"
+    assert 'src="assets/demo/cover.jpg"' in page(root, "index.html")
+    assert 'src="../assets/demo/01.png"' in page(root)  # ページ内の図はそのまま
+
+
 def test_active_html_is_sandboxed_and_plain_html_is_cleaned(tmp_path):
     root = project(
         tmp_path,

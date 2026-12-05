@@ -145,6 +145,12 @@ def build(root: Path, out: Path) -> list[str]:
         (out / slug).mkdir()
         (out / slug / "index.html").write_text(page, "utf-8")
         shutil.copyfile(e.path, out / slug / e.path.name)  # ダウンロード用（check 済みの原本）
+        preview = assets.first
+        cover = e.path.with_suffix(".jpg")  # 同じ名前の .jpg があれば、カードの画像にする
+        if cover.exists():
+            preview = f"assets/{slug}/cover.jpg"
+            (out / "assets" / slug).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(cover, out / preview)
         cards.append(
             {
                 "slug": slug,
@@ -152,7 +158,7 @@ def build(root: Path, out: Path) -> list[str]:
                 "meta": meta,
                 "source": e.source,
                 "method": e.method,
-                "preview": assets.first,
+                "preview": preview,
             }
         )
 

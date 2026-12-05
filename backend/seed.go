@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -82,11 +83,16 @@ func runSeed(args []string) error {
 		if err != nil {
 			return err
 		}
+		// 同じ名前の .jpg があれば、一覧のカードの画像にする（なければ、最初の出力の図）
+		cover, err := os.ReadFile(filepath.Join(*dir, strings.TrimSuffix(filepath.Base(e.File), ".ipynb")+".jpg"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
 		meta := notebookMeta{Title: e.Title, Platform: e.Platform, Method: e.Method, CompetitionURL: e.CompetitionURL, ColabPath: e.ColabPath}
 		if he := checkMeta(meta); he != nil {
 			return fmt.Errorf("%s: 項目が不正です", e.Slug)
 		}
-		res, he := s.ingest(ctx, owner, e.File, body, meta, ingestOpts{Slug: e.Slug, Visibility: "public", AllowKinds: e.Allow})
+		res, he := s.ingest(ctx, owner, e.File, body, meta, ingestOpts{Slug: e.Slug, Visibility: "public", AllowKinds: e.Allow, Cover: cover})
 		if he != nil {
 			return fmt.Errorf("%s: %s", e.Slug, he.detail)
 		}

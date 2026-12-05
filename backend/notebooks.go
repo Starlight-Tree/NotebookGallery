@@ -20,7 +20,7 @@ const assetPathFormat = "/%s/assets/"
 
 var (
 	slugPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,79}$`)
-	assetNamePattern = regexp.MustCompile(`^[0-9]{2,3}\.(png|jpg|svg)$`)
+	assetNamePattern = regexp.MustCompile(`^([0-9]{2,3}|cover)\.(png|jpg|svg)$`)
 	colabPathPattern = regexp.MustCompile(`^[A-Za-z0-9._~/%-]{1,300}$`)
 	kindPattern      = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 	slugNonAlnum     = regexp.MustCompile(`[^a-z0-9]+`)
@@ -176,10 +176,14 @@ func (s *server) freeSlug(ctx context.Context, candidates ...string) (string, *h
 
 // ---- 取り込み（seed 用。画面・API からのアップロードは無い。ノートブックは持ち主が直に入れる） ----
 
+// coverName は、カード用の画像（opts.Cover）を notebook_files に入れるときの名前。
+const coverName = "cover.jpg"
+
 type ingestOpts struct {
 	Slug       string   // 空なら、title・ファイル名から作る（seed が固定したいとき）
 	Visibility string   // "public" は、描画済み（検査で見つかったものが無い）ときだけ
 	AllowKinds []string // 検査で見つかった規則のうち、確認済みの誤検出として許可するもの（seed だけ）
+	Cover      []byte   // 一覧のカードに使う JPEG（seed だけ。空なら、最初の出力の図）
 }
 
 type ingestResult struct {
@@ -240,6 +244,12 @@ func (s *server) ingest(ctx context.Context, owner, filename string, body []byte
 		visibility = "public"
 	}
 
+	preview := rend.Preview
+	if len(opts.Cover) > 0 {
+		preview = coverName
+		rend.Assets = append(rend.Assets, renderedAsset{Name: coverName, ContentType: "image/jpeg", Data: opts.Cover})
+	}
+
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return zero, dbFailure(err)
@@ -248,7 +258,7 @@ func (s *server) ingest(ctx context.Context, owner, filename string, body []byte
 	n, err := scanNotebook(tx.QueryRow(ctx,
 		`INSERT INTO notebooks (owner_id, slug, title, platform, method, competition_url, colab_path, visibility, status, preview, cells, size_bytes)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+nbColumns,
-		owner, slug, title, meta.Platform, meta.Method, meta.CompetitionURL, meta.ColabPath, visibility, status, rend.Preview, rend.Cells, len(body)))
+		owner, slug, title, meta.Platform, meta.Method, meta.CompetitionURL, meta.ColabPath, visibility, status, preview, rend.Cells, len(body)))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return zero, newHTTPError(http.StatusConflict, detailConflict)
