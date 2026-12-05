@@ -13,21 +13,25 @@ notebooks:
     link: https://www.kaggle.com/competitions/titanic
   - file: digit-recognizer.ipynb
     source: Kaggle
-    method: ランダムフォレスト
+    method: Random Forest
     link: https://www.kaggle.com/competitions/digit-recognizer
     allow: [drive-path]                 # Drive のデータを読むコード
   - file: palmer-penguins.ipynb
     source: Kaggle
-    method: ロジスティック回帰
+    method: Logistic Regression
     allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する。4 件とも確認済み
   - file: vegetable-price.ipynb
     source: Nishika
     method: SARIMA
     allow: [drive-path]
   - file: automated-machine-learning.ipynb
-    source: AIジョブカレ
-    method: 勾配ブースティング
+    source: Learn
+    method: Gradient Boosting
     allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
+  - file: boston-housing.ipynb
+    source: Learn
+    method: Gradient Boosting
+    allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
 
   # 足すとき（書かなくても、notebooks/ に入れれば載る）:
   # - file: xxx.ipynb

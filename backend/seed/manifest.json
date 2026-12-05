@@ -14,7 +14,7 @@
     "slug": "digit-recognizer",
     "title": "Digit Recognizer",
     "platform": "Kaggle",
-    "method": "ランダムフォレスト",
+    "method": "Random Forest",
     "competition_url": "https://www.kaggle.com/competitions/digit-recognizer",
     "allow": [
       "drive-path"
@@ -26,7 +26,7 @@
     "slug": "palmer-penguins",
     "title": "Palmer Penguins for binary classification",
     "platform": "Kaggle",
-    "method": "ロジスティック回帰",
+    "method": "Logistic Regression",
     "competition_url": "",
     "allow": [
       "drive-path",
@@ -49,14 +49,26 @@
   {
     "file": "automated-machine-learning.ipynb",
     "slug": "automated-machine-learning",
-    "title": "自動学習装置",
-    "platform": "AIジョブカレ",
-    "method": "勾配ブースティング",
+    "title": "Automated Machine Learning",
+    "platform": "Learn",
+    "method": "Gradient Boosting",
     "competition_url": "",
     "allow": [
       "drive-path",
       "api-key"
     ],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/automated-machine-learning.ipynb"
+  },
+  {
+    "file": "boston-housing.ipynb",
+    "slug": "boston-housing",
+    "title": "ボストンの住宅価格予測",
+    "platform": "Learn",
+    "method": "Gradient Boosting",
+    "competition_url": "",
+    "allow": [
+      "api-key"
+    ],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/boston-housing.ipynb"
   }
 ]

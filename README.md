@@ -83,7 +83,7 @@ The repository also contains a version with login: a Go API, a Python renderer (
 docker compose run --rm migrate                                  # apply the migrations (starts the database)
 docker compose up -d --wait                                      # database, renderer, API and screen (http://localhost:3400)
 docker exec notebookgallery-frontend npm run seed:account        # create the test account
-docker compose run --rm seed                                     # add the five notebooks in notebooks/
+docker compose run --rm seed                                     # add the six notebooks in notebooks/
 ```
 
 Design and order of work: [docs/architecture.md](docs/architecture.md) (Japanese).
