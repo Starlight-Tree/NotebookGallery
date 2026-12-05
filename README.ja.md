@@ -69,7 +69,19 @@ flowchart LR
 
 - 公開のページの見た目は、静的サイトと同じです。ノートブックは持ち主が入れます（`docker compose run --rm seed`）。アップロードはありません。
 - ログインすると、自分のノートブックと、公開前の検査の結果（見つかった種類とセルの番号だけ。値は出しません）を見られます。未許可の検査結果が残っているノートブックは、公開されません。
-- テストアカウント（デモ用）: `demo@example.com` / `StarlightDemo2026`。`npm run seed:account` で作ります。
+- テストアカウント（デモ用）。`npm run seed:account` で作ります。
+
+  メールアドレス:
+
+  ```text
+  demo@example.com
+  ```
+
+  パスワード:
+
+  ```text
+  StarlightDemo2026
+  ```
 
 ```bash
 docker compose run --rm migrate                                  # マイグレーションを適用（データベースも起動）

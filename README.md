@@ -69,7 +69,19 @@ The repository also contains a version with login: a Go API, a Python renderer (
 
 - The public pages look the same as the static site. Notebooks are added by the owner (`docker compose run --rm seed`); there is no upload.
 - A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding stays private.
-- Test account (for the demo only): `demo@example.com` / `StarlightDemo2026`, created by `npm run seed:account`.
+- Test account (for the demo only), created by `npm run seed:account`.
+
+  Email:
+
+  ```text
+  demo@example.com
+  ```
+
+  Password:
+
+  ```text
+  StarlightDemo2026
+  ```
 
 ```bash
 docker compose run --rm migrate                                  # apply the migrations (starts the database)
