@@ -63,6 +63,23 @@ flowchart LR
 
 [wrangler.jsonc](wrangler.jsonc) が `dist/` を静的アセットとして配るので、動かすサーバーのコードはありません。先にビルドして、`npx wrangler deploy` を実行します。
 
+## アプリ版（開発中）
+
+このリポジトリには、ログインのある版も入っています。Go の API、Python の renderer（静的サイトと `gallery/render.py` を共有）、Better Auth の Next.js の画面、Postgres を、Docker Compose で動かします。まだ公開していません。上の Live demo は、静的サイトのままです。
+
+- 公開のページの見た目は、静的サイトと同じです。ノートブックは持ち主が入れます（`docker compose run --rm seed`）。アップロードはありません。
+- ログインすると、自分のノートブックと、公開前の検査の結果（見つかった種類とセルの番号だけ。値は出しません）を見られます。未許可の検査結果が残っているノートブックは、公開されません。
+- テストアカウント（デモ用）: `demo@example.com` / `StarlightDemo2026`。`npm run seed:account` で作ります。
+
+```bash
+docker compose run --rm migrate                                  # マイグレーションを適用（データベースも起動）
+docker compose up -d --wait                                      # データベース・renderer・API・画面（http://localhost:3400）
+docker exec notebookgallery-frontend npm run seed:account        # テストアカウントを作る
+docker compose run --rm seed                                     # notebooks/ の 4 本を入れる
+```
+
+設計と作る順番: [docs/architecture.md](docs/architecture.md)。
+
 ## ドキュメント
 
 文書は日本語です。

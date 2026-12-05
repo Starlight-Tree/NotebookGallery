@@ -63,6 +63,23 @@ flowchart LR
 
 [wrangler.jsonc](wrangler.jsonc) serves `dist/` as static assets, so there is no server code to run: build first, then run `npx wrangler deploy`.
 
+## App version (in development)
+
+The repository also contains a version with login: a Go API, a Python renderer (it shares `gallery/render.py` with the static build), a Next.js screen with Better Auth, and Postgres, run with Docker Compose. It is not deployed yet; the live demo above is still the static site.
+
+- The public pages look the same as the static site. Notebooks are added by the owner (`docker compose run --rm seed`); there is no upload.
+- A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding stays private.
+- Test account (for the demo only): `demo@example.com` / `StarlightDemo2026`, created by `npm run seed:account`.
+
+```bash
+docker compose run --rm migrate                                  # apply the migrations (starts the database)
+docker compose up -d --wait                                      # database, renderer, API and screen (http://localhost:3400)
+docker exec notebookgallery-frontend npm run seed:account        # create the test account
+docker compose run --rm seed                                     # add the four notebooks in notebooks/
+```
+
+Design and order of work: [docs/architecture.md](docs/architecture.md) (Japanese).
+
 ## Documentation
 
 The documents are in Japanese.
