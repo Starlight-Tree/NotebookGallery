@@ -3,7 +3,7 @@
 import { useActionState, useRef } from 'react';
 import { loginAction } from '../actions/auth.ts';
 
-// テストアカウント（README と同じ値。公開してよい値で、上限の小さい共用のアカウント）。
+// テストアカウント（README と同じ値。公開してよい値で、上限の小さい共用のアカウント）。画面には値を出さず、ボタンで 2 つの欄に入れるだけにする。
 const DEMO_EMAIL = 'demo@example.com';
 const DEMO_PASSWORD = 'StarlightDemo2026';
 
@@ -19,18 +19,6 @@ export default function LoginForm() {
 
   return (
     <form action={action}>
-      <div className="demo">
-        <strong>テストアカウント</strong>
-        <br />
-        メールアドレス: <code>{DEMO_EMAIL}</code>
-        <br />
-        パスワード: <code>{DEMO_PASSWORD}</code>
-        <div style={{ marginTop: 8 }}>
-          <button type="button" className="btn small" onClick={fillDemo}>
-            入力する
-          </button>
-        </div>
-      </div>
       {state?.error && (
         <p className="err" role="alert">
           {state.error}
@@ -46,6 +34,9 @@ export default function LoginForm() {
       </div>
       <button type="submit" className="btn primary" disabled={pending}>
         {pending ? 'ログインしています…' : 'ログイン'}
+      </button>
+      <button type="button" className="auth-demo" onClick={fillDemo}>
+        テストアカウントを入力
       </button>
     </form>
   );
