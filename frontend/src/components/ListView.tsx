@@ -5,10 +5,20 @@ import { useEffect, useState } from 'react';
 import type { Notebook } from '../lib/api.ts';
 
 type Item = Pick<Notebook, 'slug' | 'title' | 'platform' | 'method' | 'preview'>;
+type SortKey = 'title' | 'platform' | 'method';
+
+const collator = new Intl.Collator('ja');
+const heads: [SortKey, string][] = [
+  ['title', '題材'],
+  ['platform', 'プラットフォーム'],
+  ['method', '手法'],
+];
 
 // 公開の一覧。カードか表かを切り替える（選んだ表示は localStorage に覚える。描画前のスクリプトが html の data-view に反映する）。
 export default function ListView({ items }: { items: Item[] }) {
   const [view, setView] = useState<'cards' | 'table'>('cards');
+  // 表の列名で並べ替える（1 回目: 昇順、2 回目: 降順、3 回目: もとの順）。カードは、もとの順のまま。
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' } | null>(null);
   useEffect(() => {
     setView(document.documentElement.dataset.view === 'table' ? 'table' : 'cards');
   }, []);
@@ -22,6 +32,13 @@ export default function ListView({ items }: { items: Item[] }) {
       // 保存できなくても、表示は切り替わる
     }
   }
+
+  function toggleSort(key: SortKey) {
+    setSort((s) => (!s || s.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null));
+  }
+  const rows = sort
+    ? [...items].sort((a, b) => collator.compare(a[sort.key] || '', b[sort.key] || '') * (sort.dir === 'asc' ? 1 : -1))
+    : items;
 
   if (items.length === 0) return <p className="muted empty">公開されているノートブックは、まだありません。</p>;
 
@@ -70,13 +87,20 @@ export default function ListView({ items }: { items: Item[] }) {
         <table>
           <thead>
             <tr>
-              <th>題材</th>
-              <th>プラットフォーム</th>
-              <th>手法</th>
+              {heads.map(([key, label]) => (
+                <th key={key} aria-sort={sort?.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  <button type="button" onClick={() => toggleSort(key)}>
+                    {label}
+                    <span className="sort" aria-hidden="true">
+                      {sort?.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : ''}
+                    </span>
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {items.map((c) => (
+            {rows.map((c) => (
               <tr key={c.slug}>
                 <td>
                   <Link href={`/${c.slug}`}>{c.title}</Link>
