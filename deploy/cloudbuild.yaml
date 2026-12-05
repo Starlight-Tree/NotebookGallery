@@ -1,33 +1,31 @@
 # Cloud Build で本番のイメージを作り、Artifact Registry へ push する（手元の arm64 でのエミュレーションビルドを避ける）。
 # 使い方（リポジトリの根から）:
 #   gcloud builds submit --config=deploy/cloudbuild.yaml --region=asia-northeast1 --project=<PROJECT_ID> --substitutions=_TAG=<HEAD の短縮 SHA> .
-# 作るイメージ（<REPO> = asia-northeast1-docker.pkg.dev/<PROJECT_ID>/notebookgallery）:
+# 作るイメージ（asia-northeast1-docker.pkg.dev/<PROJECT_ID>/notebookgallery/<名前>:<TAG>）:
 #   web   画面（Next.js）。公開のサービスに載せる      api   API（Go）。同じサービスのサイドカー
 #   tools 画面のビルド段階そのもの。テストアカウントを作る Job（npm run seed:account）だけが使う
 #   seed  取り込み（renderer＋api seed＋見本のノートブック）。Job だけが使う
-substitutions:
-  _REPO: asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery
 steps:
   - id: tools
     name: gcr.io/cloud-builders/docker
     dir: frontend
-    args: [build, --target, build, -t, "${_REPO}/tools:${_TAG}", .]
+    args: [build, --target, build, -t, "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/tools:${_TAG}", .]
   - id: web
     name: gcr.io/cloud-builders/docker
     dir: frontend
-    args: [build, -t, "${_REPO}/web:${_TAG}", .]
+    args: [build, -t, "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/web:${_TAG}", .]
   - id: api
     name: gcr.io/cloud-builders/docker
     dir: backend
-    args: [build, -t, "${_REPO}/api:${_TAG}", .]
+    args: [build, -t, "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/api:${_TAG}", .]
   - id: seed
     name: gcr.io/cloud-builders/docker
     env: [DOCKER_BUILDKIT=1] # deploy/seed.Dockerfile.dockerignore を使うため
-    args: [build, -f, deploy/seed.Dockerfile, -t, "${_REPO}/seed:${_TAG}", .]
+    args: [build, -f, deploy/seed.Dockerfile, -t, "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/seed:${_TAG}", .]
 images:
-  - "${_REPO}/tools:${_TAG}"
-  - "${_REPO}/web:${_TAG}"
-  - "${_REPO}/api:${_TAG}"
-  - "${_REPO}/seed:${_TAG}"
+  - "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/tools:${_TAG}"
+  - "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/web:${_TAG}"
+  - "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/api:${_TAG}"
+  - "asia-northeast1-docker.pkg.dev/$PROJECT_ID/notebookgallery/seed:${_TAG}"
 options:
   logging: CLOUD_LOGGING_ONLY
