@@ -1,0 +1,11 @@
+# seed 用イメージの文脈の除外（リポジトリの根の .dockerignore は renderer 用で、notebooks・backend を除いている）。
+.git
+.claude
+data
+dist
+docs
+frontend
+node_modules
+*.csv
+.env
+.env.*
