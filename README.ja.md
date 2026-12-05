@@ -71,24 +71,13 @@ flowchart LR
 - ログインすると、自分のノートブックと、公開前の検査の結果（見つかった種類とセルの番号だけ。値は出しません）を見られます。未許可の検査結果が残っているノートブックは、公開されません。
 - テストアカウント（デモ用。メールアドレス / パスワード）。`npm run seed:account` で作ります。
 
-<table>
-<tr>
-<td>
+  ```text
+  demo@example.com
+  ```
 
-```text
-demo@example.com
-```
-
-</td>
-<td>
-
-```text
-StarlightDemo2026
-```
-
-</td>
-</tr>
-</table>
+  ```text
+  StarlightDemo2026
+  ```
 
 ```bash
 docker compose run --rm migrate                                  # マイグレーションを適用（データベースも起動）
