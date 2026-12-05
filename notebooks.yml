@@ -24,6 +24,10 @@ notebooks:
     source: Nishika
     method: SARIMA
     allow: [drive-path]
+  - file: automated-machine-learning.ipynb
+    source: AIジョブカレ
+    method: 勾配ブースティング
+    allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
 
   # 足すとき（書かなくても、notebooks/ に入れれば載る）:
   # - file: xxx.ipynb

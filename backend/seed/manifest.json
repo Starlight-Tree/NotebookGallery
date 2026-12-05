@@ -45,5 +45,18 @@
       "drive-path"
     ],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/vegetable-price.ipynb"
+  },
+  {
+    "file": "automated-machine-learning.ipynb",
+    "slug": "automated-machine-learning",
+    "title": "自動学習装置",
+    "platform": "AIジョブカレ",
+    "method": "勾配ブースティング",
+    "competition_url": "",
+    "allow": [
+      "drive-path",
+      "api-key"
+    ],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/automated-machine-learning.ipynb"
   }
 ]
