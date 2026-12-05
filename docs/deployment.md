@@ -78,9 +78,9 @@ PUBLIC_URL=https://notebookgallery.starlight-tree.workers.dev
 
    ログインは Cookie（HttpOnly）で、公開の入口は Worker。Cloud Run の URL を直接開いた画面は、ログインの向き先（`BETTER_AUTH_URL`）が違うので、動作確認には使わない。
 
-6. **Worker を向け直す**（`worker/`。ORIGIN に Cloud Run の URL を書く）。`cd worker && npx wrangler deploy`。**現行の静的サイトは、このときアプリに替わる**（切り替え。`/titanic/` などの URL は `/n/<slug>` になる）。
+6. **Worker を向け直す**（`worker/`。ORIGIN に Cloud Run の URL を書く）。`cd worker && npx wrangler deploy`。**現行の静的サイトは、このときアプリに替わる**（切り替え。`/titanic/` などの URL は `/<slug>` になる）。
 
-7. **確認**: 一覧・各ページ・ログイン（テストアカウント）・ダウンロード・LIME の iframe（`/n/titanic`）。
+7. **確認**: 一覧・各ページ・ログイン（テストアカウント）・ダウンロード・LIME の iframe（`/titanic`。旧 `/n/titanic` が転送されることも）。
 
 ## 戻し方
 

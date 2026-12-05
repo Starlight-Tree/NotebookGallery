@@ -1,6 +1,6 @@
 // ノートブックの図（画像）。API から取って、そのまま返す。ブラウザーは API を直接呼ばないので、ここが窓口。
 // 図は <img> でだけ使われる想定。直接開かれても動かないよう、sandbox の CSP と nosniff を付ける。
-import { apiFetch } from '../../../../../../src/lib/api.ts';
+import { apiFetch } from '../../../../../src/lib/api.ts';
 
 export const dynamic = 'force-dynamic';
 

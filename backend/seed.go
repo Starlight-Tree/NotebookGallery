@@ -67,7 +67,7 @@ func runSeed(args []string) error {
 		return err
 	}
 	for _, e := range entries {
-		if !slugPattern.MatchString(e.Slug) {
+		if !validSlug(e.Slug) {
 			return fmt.Errorf("slug が不正です: %q", e.Slug)
 		}
 		var exists bool

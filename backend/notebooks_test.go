@@ -314,7 +314,7 @@ func TestIngestAndVisibility(t *testing.T) {
 
 	// 図の URL の頭は、画面の公開パス
 	art := e.do("GET", "/notebooks/"+slug+"/article", a, "", nil)
-	if !strings.Contains(string(art.body), "/n/"+slug+"/assets/") {
+	if !strings.Contains(string(art.body), "本文 /"+slug+"/assets/") {
 		t.Fatalf("図の URL の頭: %s", art.body)
 	}
 	dl := e.do("GET", "/notebooks/"+slug+"/download", a, "", nil)

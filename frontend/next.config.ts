@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 本番のイメージ（Dockerfile）に、動くのに要るものだけを載せる（node server.js で起動）
   output: 'standalone',
+  // 旧い URL（/n/<slug>…）は、配った書類のリンクが切れないよう /<slug>… へ転送する
+  async redirects() {
+    return [{ source: '/n/:path*', destination: '/:path*', permanent: true }];
+  },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders({ production: process.env.NODE_ENV === 'production' }) }];
   },

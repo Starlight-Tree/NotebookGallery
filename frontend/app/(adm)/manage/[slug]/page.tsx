@@ -40,7 +40,7 @@ export default async function ManageNotebook({ params }: Props) {
           <Link className="btn small" href="/manage">
             一覧へ
           </Link>
-          <Link className="btn small" href={`/n/${nb.slug}`}>
+          <Link className="btn small" href={`/${nb.slug}`}>
             ページを見る
           </Link>
         </div>

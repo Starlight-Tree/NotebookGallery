@@ -47,11 +47,11 @@ export default function ListView({ items }: { items: Item[] }) {
       </div>
       <div className="cards">
         {items.map((c) => (
-          <Link className="card" href={`/n/${c.slug}`} key={c.slug}>
+          <Link className="card" href={`/${c.slug}`} key={c.slug}>
             <div className="thumb">
               {c.preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/n/${c.slug}/assets/${c.preview}`} alt="" loading="lazy" />
+                <img src={`/${c.slug}/assets/${c.preview}`} alt="" loading="lazy" />
               ) : (
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="5" y="3" width="14" height="18" rx="2" />
@@ -79,7 +79,7 @@ export default function ListView({ items }: { items: Item[] }) {
             {items.map((c) => (
               <tr key={c.slug}>
                 <td>
-                  <Link href={`/n/${c.slug}`}>{c.title}</Link>
+                  <Link href={`/${c.slug}`}>{c.title}</Link>
                 </td>
                 <td>{c.platform}</td>
                 <td>{c.method}</td>

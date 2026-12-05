@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import ColabIcon from '../../../../src/components/ColabIcon.tsx';
-import { colabUrl, getArticle, getNotebook } from '../../../../src/lib/api.ts';
+import ColabIcon from '../../../src/components/ColabIcon.tsx';
+import { colabUrl, getArticle, getNotebook } from '../../../src/lib/api.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +34,7 @@ export default async function NotebookPage({ params }: Props) {
           </svg>
         </Link>
         <div className="acts">
-          <a className="rbtn dl" href={`/n/${slug}/download`} download aria-label="ノートブックをダウンロード" data-tip="ノートブックをダウンロード">
+          <a className="rbtn dl" href={`/${slug}/download`} download aria-label="ノートブックをダウンロード" data-tip="ノートブックをダウンロード">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" />
             </svg>

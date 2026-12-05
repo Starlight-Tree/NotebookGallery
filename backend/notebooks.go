@@ -16,7 +16,7 @@ import (
 )
 
 // 描画した本文の中の図の URL の頭。画面（Next.js）の公開のパス。%s は slug。
-const assetPathFormat = "/n/%s/assets/"
+const assetPathFormat = "/%s/assets/"
 
 var (
 	slugPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,79}$`)
@@ -25,6 +25,11 @@ var (
 	kindPattern      = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 	slugNonAlnum     = regexp.MustCompile(`[^a-z0-9]+`)
 )
+
+// 公開の URL は /<slug>。画面の固定のパスと同じ名前の slug は、ぶつかるので使えない。
+var reservedSlugs = map[string]bool{"login": true, "manage": true, "api": true}
+
+func validSlug(s string) bool { return slugPattern.MatchString(s) && !reservedSlugs[s] }
 
 const (
 	maxTitleRunes  = 200
@@ -154,6 +159,9 @@ func (s *server) freeSlug(ctx context.Context, candidates ...string) (string, *h
 		slug := base
 		if n > 1 {
 			slug = fmt.Sprintf("%s-%d", base, n)
+		}
+		if reservedSlugs[slug] {
+			continue
 		}
 		var exists bool
 		if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM notebooks WHERE slug = $1)`, slug).Scan(&exists); err != nil {

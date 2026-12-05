@@ -1,5 +1,5 @@
 // 元の .ipynb のダウンロード（公開前の検査を通したもの）。API から取って、そのまま返す。
-import { apiFetch } from '../../../../../src/lib/api.ts';
+import { apiFetch } from '../../../../src/lib/api.ts';
 
 export const dynamic = 'force-dynamic';
 
