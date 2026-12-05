@@ -70,7 +70,7 @@ flowchart LR
 
 - 置き場: BookStore と同じ形（Cloudflare の Worker `notebookgallery` → Cloud Run。DB は Prisma Postgres、ファイルは R2）を既定とする。費用とアカウントの作成が要る。
 - Google ログインは付けない（テストアカウントのパスワードで足りる）。
-- 現行の静的サイト（`notebookgallery.starlight-tree.workers.dev`）は、切り替えのとき、同じ名前の Worker をアプリへ向け直す。
+- 現行の静的サイト（`notebookgallery.starlight-tree.workers.dev`）は、切り替えのとき、同じ名前の Worker をアプリへ向け直す。**2026-12-05 に切り替え済み**（手順は `docs/deployment.md`）。URL は `/n/<slug>`。
 
 ## 状態
 

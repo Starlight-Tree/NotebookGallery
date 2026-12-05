@@ -4,7 +4,7 @@
 
 コンペ（Kaggle・Nishika）のノートブックを、出力つきで見せる小さな静的ポートフォリオです。実行済みの `.ipynb` から、Python（Jinja2・nbformat・Pygments）で作ります。各ページは Colab のノートブックの見た目と構造にそろえ、Colab で開くボタンとダウンロードするボタンを付けています。載せるのは出力だけです。スコアも順位もコンペのデータも載せません。
 
-**[Live demo](https://notebookgallery.starlight-tree.workers.dev)**（Cloudflare Workers の静的アセットで公開しています）
+**[Live demo](https://notebookgallery.starlight-tree.workers.dev)**（Cloudflare の Worker が Cloud Run へ転送し、データは Prisma Postgres に入っています）
 
 | 一覧（カード） | 一覧（表） |
 |---|---|

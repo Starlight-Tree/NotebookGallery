@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 A small static portfolio site that shows my competition notebooks (Kaggle, Nishika) together with their outputs. It is built from executed `.ipynb` files with Python (Jinja2, nbformat, Pygments). Each page follows the look and structure of a Colab notebook and has buttons to open it in Colab and to download it. Only the outputs are shown: no scores, no rankings, and no competition data.
 
-**[Live demo](https://notebookgallery.starlight-tree.workers.dev)** (hosted on Cloudflare Workers as static assets)
+**[Live demo](https://notebookgallery.starlight-tree.workers.dev)** (a Cloudflare Worker forwards to Cloud Run; the data is in Prisma Postgres)
 
 | List (cards) | List (table) |
 |---|---|
