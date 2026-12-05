@@ -1,7 +1,7 @@
 # サイトの設定と、ノートブックの情報。
 # notebooks/ に .ipynb（出力つき）を入れるだけでも載る。ここに無いものは、名前順で最後に並ぶ。
 title: Notebook Gallery
-heading: コンペのノートブック
+heading: ノートブック
 repo: Starlight-Tree/NotebookGallery   # 「Colab で開く」のリンクに使う
 branch: main
 # note: 各ノートブックのページに 1 行だけ出す文（今は出していない）

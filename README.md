@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A small static portfolio site that shows my competition notebooks (Kaggle, Nishika) together with their outputs. It is built from executed `.ipynb` files with Python (Jinja2, nbformat, Pygments). Each page follows the look and structure of a Colab notebook and has buttons to open it in Colab and to download it. Only the outputs are shown: no scores, no rankings, and no competition data.
+A small static portfolio site that shows my notebooks from competitions (Kaggle, Nishika) and a course assignment together with their outputs. It is built from executed `.ipynb` files with Python (Jinja2, nbformat, Pygments). Each page follows the look and structure of a Colab notebook and has buttons to open it in Colab and to download it. Only the outputs are shown: no scores, no rankings, and no competition or course data.
 
 **[Live demo](https://notebookgallery.starlight-tree.workers.dev)** (a Cloudflare Worker forwards to Cloud Run; the data is in Prisma Postgres)
 
@@ -23,7 +23,7 @@ A small static portfolio site that shows my competition notebooks (Kaggle, Nishi
 - **Safe outputs:** HTML outputs are sanitized with nh3; outputs that contain scripts (for example LIME) are shown in a sandboxed iframe.
 - **Cell tags:** `hide-cell`, `hide-input` and `hide-output` hide a cell, its code or its output.
 - **Check before publishing:** `python -m gallery check` runs before every build and stops it when a notebook contains an email address, a Drive path, a key or Colab user details. A false positive is allowed per notebook with `allow:` in `notebooks.yml`.
-- **No competition data:** CSV files are not included or redistributed (`.gitignore` excludes them); each page links to the competition instead.
+- **No competition or course data:** CSV files are not included or redistributed (`.gitignore` excludes them); a competition notebook links to its competition page instead.
 
 ## Quick start
 
@@ -99,7 +99,7 @@ The documents are in Japanese.
 
 ## About this repository
 
-A personal project published as a portfolio, built in December 2026. The notebooks are my own work for Kaggle and Nishika competitions. It contains no secrets and no competition data. Pattern-based secret checks are not a complete guarantee.
+A personal project published as a portfolio, built in December 2026. The notebooks are my own work for Kaggle and Nishika competitions and for a course assignment. It contains no secrets and no competition or course data. Pattern-based secret checks are not a complete guarantee.
 
 ## License
 

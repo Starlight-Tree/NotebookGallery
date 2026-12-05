@@ -45,7 +45,7 @@ export default function ListView({ items }: { items: Item[] }) {
   return (
     <>
       <div className="head">
-        <h1 className="visually-hidden">コンペのノートブック</h1>
+        <h1 className="visually-hidden">ノートブック</h1>
         <div className="views" role="group" aria-label="表示の切り替え">
           <button type="button" aria-label="カード" title="カード" aria-pressed={view === 'cards'} onClick={() => choose('cards')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

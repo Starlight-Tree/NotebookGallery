@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'NotebookGallery', template: '%s｜NotebookGallery' },
-  description: 'コンペのノートブックを、出力つきで見せる・管理するアプリ。',
+  description: 'ノートブックを、出力つきで見せる・管理するアプリ。',
   other: { 'color-scheme': 'light dark' },
 };
 

@@ -40,7 +40,7 @@ class Entry:
 @dataclass
 class Config:
     title: str = "Notebook Gallery"
-    heading: str = "コンペのノートブック"
+    heading: str = "ノートブック"
     repo: str = ""
     branch: str = "main"
     note: str = ""
