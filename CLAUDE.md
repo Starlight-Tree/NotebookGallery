@@ -1,10 +1,11 @@
 # NotebookGallery
 
-コンペや学習課題（Kaggle・Nishika・AIジョブカレなど）のノートブックを、出力つきで見せるポートフォリオ用の静的サイト。現行は管理画面が無く、`notebooks/` に出力つきの `.ipynb` を入れて、リポジトリで直に管理する。
+コンペや学習課題（Kaggle・Nishika・Learn など）のノートブックを、出力つきで見せるポートフォリオ用の静的サイト。現行は管理画面が無く、`notebooks/` に出力つきの `.ipynb` を入れて、リポジトリで直に管理する。
 **2026-12-05 にユーザーが決定: ログインのあるアプリへ進める（アップロードは無い。ノートブックは持ち主が直に入れる）。完成形と作る順番は [docs/architecture.md](docs/architecture.md) が正。切り替えまでは、現行の静的サイトを公開したまま維持する（`gallery/` は、切り替え後に `renderer/` の部品になる）。**
 
 ## 構成
 - `notebooks/` — 出力つきの `.ipynb`（Colab の「GitHub にコピーを保存」で入れてよい）。入れるだけで一覧に載る。
+  同じ名前の `.jpg`（例 `vegetable-price.jpg`。幅 640px 前後・100KB 以下）を置くと、一覧のカードの画像になる（無ければ、最初の出力の図）。アプリ版は seed が取り込む。`vegetable-price.jpg` は FLUX.1-schnell（Apache-2.0）で生成した写真風の画像（2026-12-06。素材の転載ではない）。`titanic.jpg`・`digit-recognizer.jpg`・`palmer-penguins.jpg` は、持ち主の note の記事（タイタニック号の生存予測・手書き数字の識別・ペンギンデータの二項分類）の見出し画像を切り出したもの。`automated-machine-learning.jpg` は、Gemini の画像生成（gemini-3.1-flash-image。2026-12-06）で作った写真風の画像（サーバーの上に決定木が光る）。
 - `notebooks.yml` — サイト名・`repo`・プラットフォーム・手法・コンペのリンク。無くても載る（名前順で最後）。
 - `gallery/` — ビルド。`build.py`（描画）、`check.py`（公開前の確認）、`templates/`、`static/`。
 - `dist/` — 生成物。Git に入れない。
