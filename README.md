@@ -71,13 +71,24 @@ The repository also contains a version with login: a Go API, a Python renderer (
 - A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding stays private.
 - Test account (for the demo only; email / password), created by `npm run seed:account`.
 
-  ```text
-  demo@example.com
-  ```
+<table>
+<tr>
+<td>
 
-  ```text
-  StarlightDemo2026
-  ```
+```text
+demo@example.com
+```
+
+</td>
+<td>
+
+```text
+StarlightDemo2026
+```
+
+</td>
+</tr>
+</table>
 
 ```bash
 docker compose run --rm migrate                                  # apply the migrations (starts the database)
