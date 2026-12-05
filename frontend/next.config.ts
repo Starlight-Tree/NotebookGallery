@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
   // 応答に X-Powered-By: Next.js を付けない
   poweredByHeader: false,
+  // 本番のイメージ（Dockerfile）に、動くのに要るものだけを載せる（node server.js で起動）
+  output: 'standalone',
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders({ production: process.env.NODE_ENV === 'production' }) }];
   },
