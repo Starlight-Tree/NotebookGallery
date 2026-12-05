@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authConfigProblem } from './auth-config.ts';
+import { authConfigProblem, poolMax } from './auth-config.ts';
 import { securityHeaders } from './security-headers.ts';
 
 // api.ts は next/headers を読み込むので、colabUrl だけをここで検査するために、同じ規則を別に書かずに、動的に読み込む
@@ -22,6 +22,14 @@ describe('colabUrl', () => {
     expect(colabUrl('a b')).toBeNull();
     expect(colabUrl('https://evil.example/x')).toBeNull();
     expect(colabUrl('')).toBeNull();
+  });
+});
+
+describe('poolMax', () => {
+  it('DB_POOL_MAX の 1〜100 の整数を使い、無い・不正なら 4', () => {
+    expect(poolMax({ DB_POOL_MAX: '2' })).toBe(2);
+    expect(poolMax({ DB_POOL_MAX: ' 100 ' })).toBe(100);
+    for (const v of [undefined, '', '0', '101', '-1', '1.5', 'abc']) expect(poolMax({ DB_POOL_MAX: v })).toBe(4);
   });
 });
 

@@ -9,7 +9,7 @@ import { betterAuth } from 'better-auth';
 import { nextCookies } from 'better-auth/next-js';
 import { jwt } from 'better-auth/plugins';
 import pg from 'pg';
-import { AUTH_COOKIE_PREFIX, DEFAULT_AUDIENCE, authConfigProblem, type AuthEnv } from './auth-config.ts';
+import { AUTH_COOKIE_PREFIX, DEFAULT_AUDIENCE, authConfigProblem, poolMax, type AuthEnv } from './auth-config.ts';
 
 const SESSION_SECONDS = 60 * 60 * 24 * 14; // 14 日
 
@@ -67,7 +67,7 @@ export function getAuth(env: AuthEnv = process.env): Auth | null {
     return (holder.auth = null);
   }
   const { Pool } = pg;
-  holder.pool = new Pool({ connectionString: (env.DATABASE_URL ?? '').trim(), max: 4, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
+  holder.pool = new Pool({ connectionString: (env.DATABASE_URL ?? '').trim(), max: poolMax(env), connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
   // 接続が切れてもプロセスを落とさない。次のクエリで張り直す。本文は出さない
   holder.pool.on('error', (err) => console.error(`auth: database pool error: ${err.name}`));
   return (holder.auth = createAuth(env, holder.pool));

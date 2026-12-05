@@ -13,6 +13,39 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+func TestMaxConnsFromEnv(t *testing.T) {
+	for value, want := range map[string]int32{"": 0, " ": 0, "2": 2, " 5 ": 5, "100": 100, "0": 0, "101": 0, "-1": 0, "abc": 0} {
+		t.Setenv("DB_MAX_CONNS", value)
+		if got := loadConfig().DBMaxConns; got != want {
+			t.Errorf("DB_MAX_CONNS=%q: %d, want %d", value, got, want)
+		}
+	}
+}
+
+func TestOpenPoolMaxConns(t *testing.T) {
+	const url = "postgres://u:p@127.0.0.1:1/db?sslmode=disable" // 接続は最初の使用まで張らない
+	for _, c := range []struct {
+		name string
+		max  int32
+		want func(int32) bool
+	}{
+		{"指定あり", 2, func(n int32) bool { return n == 2 }},
+		{"指定なしは pgx の既定", 0, func(n int32) bool { return n >= 4 }},
+	} {
+		pool, err := openPool(context.Background(), config{DatabaseURL: url, DBMaxConns: c.max})
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := pool.Config().MaxConns; !c.want(got) {
+			t.Errorf("%s: MaxConns = %d", c.name, got)
+		}
+		pool.Close()
+	}
+	if _, err := openPool(context.Background(), config{DatabaseURL: "not a url"}); err == nil {
+		t.Error("不正な接続文字列でエラーにならない")
+	}
+}
+
 func TestHealth(t *testing.T) {
 	cases := []struct {
 		name string
