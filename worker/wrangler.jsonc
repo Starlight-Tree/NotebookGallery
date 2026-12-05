@@ -1,0 +1,8 @@
+{
+  // NotebookGallery の公開の入口。Cloud Run へ転送するだけ（src/index.js）。
+  // 現行の静的サイト（リポジトリの根の wrangler.jsonc）と同じ名前。デプロイすると、静的サイトはアプリに替わる。
+  "name": "notebookgallery",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true
+}
