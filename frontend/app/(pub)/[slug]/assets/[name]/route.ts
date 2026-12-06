@@ -4,7 +4,7 @@ import { apiFetch } from '../../../../../src/lib/api.ts';
 
 export const dynamic = 'force-dynamic';
 
-const NAME = /^[0-9]{2,3}\.(png|jpg|svg)$/;
+const NAME = /^([0-9]{2,3}|cover)\.(png|jpg|svg)$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string; name: string }> }) {
