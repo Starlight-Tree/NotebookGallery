@@ -1,13 +1,21 @@
 {% extends "base.html" %}
+{% block head %}<script src="rail.js" defer></script>{% endblock %}
 {% block main %}
 <main class="wide">
   <h1 class="visually-hidden">{{ heading }}</h1>
   {% for g in groups %}
+  {% set loop_rail = g.name and g.cards|length > 3 %}
   <section class="group">
     {% if g.name %}
     <h2 class="gh">{{ g.name }}<span>{{ g.cards|length }}</span></h2>
-    {% endif %}
+    <div class="rail{% if loop_rail %} loop{% endif %}">
+      {% if loop_rail %}
+      <button type="button" class="nav prev" aria-label="前へ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      {% endif %}
+      <div class="cards track" role="group" aria-label="{{ g.name }}">
+    {% else %}
     <div class="cards">
+    {% endif %}
       {% for c in g.cards %}
       <a class="card" href="{{ c.slug }}/">
         <div class="thumb">
@@ -25,7 +33,15 @@
         </div>
       </a>
       {% endfor %}
+    {% if g.name %}
+      </div>
+      {% if loop_rail %}
+      <button type="button" class="nav next" aria-label="次へ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      {% endif %}
     </div>
+    {% else %}
+    </div>
+    {% endif %}
   </section>
   {% else %}
   <p class="muted">ノートブックがありません。notebooks/ に .ipynb を入れてください。</p>

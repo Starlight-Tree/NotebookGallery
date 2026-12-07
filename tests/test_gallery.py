@@ -262,3 +262,36 @@ def project_plain(path: Path) -> str:
     root = project(path, [new_markdown_cell("# A")])
     build(root, root / "dist")
     return page(root, "index.html")
+
+
+def _notebooks(root: Path, n: int, task: str) -> None:
+    yml = f"tasks: [{task}]\nnotebooks:\n"
+    for i in range(n):
+        nb = new_notebook()
+        nb.cells = [new_markdown_cell(f"# N{i}")]
+        (root / "notebooks" / f"n{i}.ipynb").write_text(nbformat.writes(nb), "utf-8")
+        yml += f"  - file: n{i}.ipynb\n    task: {task}\n"
+    (root / "notebooks.yml").write_text(yml, "utf-8")
+
+
+def test_a_row_of_four_or_more_loops_and_three_or_fewer_stays_still(tmp_path):
+    root = project(tmp_path, [new_markdown_cell("# Demo")])
+    (root / "notebooks" / "demo.ipynb").unlink()
+    _notebooks(root, 4, "Classification")
+    build(root, root / "dist")
+    index = page(root, "index.html")
+    assert (
+        'class="rail loop"' in index and 'class="nav prev"' in index and 'class="nav next"' in index
+    )
+    assert '<script src="rail.js" defer></script>' in index
+    assert (root / "dist" / "rail.js").exists()
+
+    (tmp_path / "three").mkdir()
+    root3 = project(tmp_path / "three", [new_markdown_cell("# Demo")])
+    (root3 / "notebooks" / "demo.ipynb").unlink()
+    _notebooks(root3, 3, "Regression")
+    build(root3, root3 / "dist")
+    index3 = page(root3, "index.html")
+    assert (
+        'class="rail"' in index3 and 'class="rail loop"' not in index3 and "nav prev" not in index3
+    )
