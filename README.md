@@ -8,7 +8,7 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 
 | List |
 |---|
-| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="Notebook list as cards under a heading per task type, each with a cover picture" src="docs/screenshots/01-list.jpg"></picture></a> |
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="Notebook list: one row of cards per task type, three at a time, each row scrolls sideways" src="docs/screenshots/01-list.jpg"></picture></a> |
 
 | Notebook page | Outputs |
 |---|---|

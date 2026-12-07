@@ -8,7 +8,7 @@
 
 | 一覧 |
 |---|
-| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧。課題の種類ごとの見出しの下に、カードが並ぶ" src="docs/screenshots/01-list.jpg"></picture></a> |
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧。課題の種類ごとに、カードが 3 枚ずつ横一列に並び、横に動かせる" src="docs/screenshots/01-list.jpg"></picture></a> |
 
 | ノートブックのページ | 出力 |
 |---|---|
