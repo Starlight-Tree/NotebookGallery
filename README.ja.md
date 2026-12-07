@@ -83,7 +83,7 @@ flowchart LR
 docker compose run --rm migrate                                  # マイグレーションを適用（データベースも起動）
 docker compose up -d --wait                                      # データベース・renderer・API・画面（http://localhost:3400）
 docker exec notebookgallery-frontend npm run seed:account        # テストアカウントを作る
-docker compose run --rm seed                                     # notebooks/ の 7 本を入れる
+docker compose run --rm seed                                     # notebooks/ の 12 本を入れる
 ```
 
 設計と作る順番: [docs/architecture.md](docs/architecture.md)。

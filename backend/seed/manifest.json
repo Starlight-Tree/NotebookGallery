@@ -82,5 +82,55 @@
       "api-key"
     ],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/lstm-stock-prediction.ipynb"
+  },
+  {
+    "file": "grid-search.ipynb",
+    "slug": "grid-search",
+    "title": "Grid Search and Random Search with SVM",
+    "platform": "Learn",
+    "method": "SVM, Grid Search",
+    "competition_url": "",
+    "allow": [],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/grid-search.ipynb"
+  },
+  {
+    "file": "cifar10-vgg16-transfer-learning.ipynb",
+    "slug": "cifar10-vgg16-transfer-learning",
+    "title": "CIFAR-10 Classification with VGG16 Transfer Learning",
+    "platform": "Learn",
+    "method": "VGG16",
+    "competition_url": "",
+    "allow": [],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/cifar10-vgg16-transfer-learning.ipynb"
+  },
+  {
+    "file": "l1-l2-regularization.ipynb",
+    "slug": "l1-l2-regularization",
+    "title": "L1 and L2 Regularization",
+    "platform": "Learn",
+    "method": "Lasso, Ridge",
+    "competition_url": "",
+    "allow": [],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/l1-l2-regularization.ipynb"
+  },
+  {
+    "file": "gcn.ipynb",
+    "slug": "gcn",
+    "title": "Graph Convolutional Network on Cora",
+    "platform": "Learn",
+    "method": "GCN",
+    "competition_url": "",
+    "allow": [],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/gcn.ipynb"
+  },
+  {
+    "file": "kmeans.ipynb",
+    "slug": "kmeans",
+    "title": "Ellipse Fitting for K-means Clusters",
+    "platform": "Learn",
+    "method": "K-means",
+    "competition_url": "",
+    "allow": [],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/kmeans.ipynb"
   }
 ]
