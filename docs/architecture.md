@@ -5,7 +5,7 @@
 ## 目的
 
 - ポートフォリオとして、「ノートブックを安全に取り込み、見せる」アプリそのものを見せる。認証と CRUD は他のアプリでも見せているので、ここだけの強みを前に出す: **公開前の秘密の検査**と**安全な描画**（nh3 による無害化・スクリプトを含む出力の隔離）。
-- 誰でもログインなしで、公開されたノートブックを見られる。ノートブックは、持ち主がリポジトリに置いて seed で取り込む（画面・API からのアップロードは無い）。ログインしたユーザーは、自分のノートブックと、公開前の検査の結果を見られる（**書き込みは無い**: 編集・公開の切り替え・削除・検査の許可は持たない。ユーザー決定）。
+- 誰でもログインなしで、公開されたノートブックを見られる。ノートブックは、持ち主がリポジトリに置いて seed で取り込む（画面・API からのアップロードは無い）。ログインしたユーザーは、自分のノートブックと、公開前の検査の結果を見られる（**書き込みは無い**: 編集・削除・検査の許可は持たない。**公開／非公開の区別も持たない**: 検査を通ったものは、すべて誰にでも見える。ユーザー決定 2026-12-08）。
 - 採用側が入れるよう、テストアカウントを用意する（BookStore と同じ扱い。パスワードは README に載せてよい値）。
 
 ## 構成
@@ -32,13 +32,13 @@ flowchart LR
 1. 誰でも: 公開ノートブックの一覧（カード）と、各ページを見る。ダウンロード（検査済みの原本）もできる。
 2. ログイン（メールとパスワード。テストアカウントあり）。
 3. 取り込み（seed。出力つきの `.ipynb`）→ **検査**（メール・Drive のパス・鍵・Colab の実行者情報。値は表示せず、種類とセルの番号だけ）→ 公開。
-4. 管理（見るだけ）: 自分のノートブックの一覧と、検査の結果（種類とセルの番号）・公開の状態。
+4. 管理（見るだけ）: 自分のノートブックの一覧と、検査の結果（種類とセルの番号）。
 5. 検査で見つかったものは、公開されない。直して取り込み直すか、誤検出として確かめたものを seed の manifest の `allow` に書く（許可の印は、DB に残る）。
 
 ## データ
 
 - `auth_user` `auth_session` `auth_account` `auth_verification` `auth_jwks`: Better Auth の表（JobNavi と同じく接頭辞 `auth_`。アプリのデータは API だけが触る）。
-- `notebooks`: `id`・`owner_id`・`slug`（一意）・`title`・`platform`・`method`・`task`（課題の種類。一覧の見出し。空なら「Other」）・`competition_url`・`colab_path`（GitHub のパス。あるときだけ「Colab で開く」を出す）・`visibility`（`private` / `public`）・`status`（`uploaded` / `checked` / `rendered`）・`original_key`・`rendered_key`・時刻。
+- `notebooks`: `id`・`owner_id`・`slug`（一意）・`title`・`platform`・`method`・`task`（課題の種類。一覧の見出し。空なら「Other」）・`competition_url`・`colab_path`（GitHub のパス。あるときだけ「Colab で開く」を出す）・`status`（`uploaded` / `checked` / `rendered`）・`original_key`・`rendered_key`・時刻。
 - `notebook_findings`: `notebook_id`・`kind`・`cell_index`・`allowed`。**値は保存しない。**
 - 保存（Storage）: 原本の `.ipynb`、描画した HTML、図の画像。開発は folder、本番は Cloudflare R2。DB にはキーだけを置く。
 
@@ -48,7 +48,7 @@ flowchart LR
 - 描画の HTML は nh3 で無害化し、スクリプトを含む出力（LIME など）は、`sandbox` 属性つきの iframe（`allow-same-origin` なし）に隔離する。ページには厳しい CSP を付ける。
 - 描画済みの HTML は、アプリの画面と別の経路で配る。利用者の文字をアプリの権限で動かさない。
 - 認証: Better Auth のセッションは HttpOnly の Cookie。API へは短命の JWT（ES256）を渡し、API が JWKS で検証する。CSRF は、サーバーアクションの same-origin で防ぐ。
-- 検査の結果は、公開の前提の条件。DB の `status` が `rendered` で、未許可の findings が 0 件のものだけ `public` になる（取り込みの処理が決め、DB の CHECK も守る）。
+- 検査の結果は、公開の前提の条件。未許可の findings が 0 件のものだけ `status` が `rendered` になり、`rendered` のものだけ、持ち主以外にも見える（取り込みの処理が決める）。`checked` のものは持ち主だけが見られる。公開／非公開の列（`visibility`）は、2026-12-08 に外した（マイグレーション 0005）。
 - 秘密（`BETTER_AUTH_SECRET`・R2・DB の接続）は環境変数。コード・文書・コミットに書かない。
 
 ## テストアカウント

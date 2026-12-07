@@ -115,14 +115,14 @@ func TestApplyMigrations(t *testing.T) {
 		t.Fatalf("2 回目は何も適用されないはず: %v %v", second, err)
 	}
 
-	// 公開は、描画済みのものだけ（CHECK 制約）
+	// 公開／非公開の列は持たない（検査を通った rendered のものが、誰にでも見える）
 	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, visibility, status)
-		VALUES ('u1', 's1', 't', 'public', 'uploaded')`); err == nil {
-		t.Fatal("未描画のものを public にできてはいけない")
+		VALUES ('u1', 's1', 't', 'public', 'rendered')`); err == nil {
+		t.Fatal("visibility の列は無いはず")
 	}
-	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, visibility, status)
-		VALUES ('u1', 's2', 't', 'public', 'rendered')`); err != nil {
-		t.Fatalf("描画済みは public にできる: %v", err)
+	if _, err := conn.Exec(ctx, `INSERT INTO notebooks (owner_id, slug, title, status)
+		VALUES ('u1', 's2', 't', 'rendered')`); err != nil {
+		t.Fatalf("status だけで入れられる: %v", err)
 	}
 
 	// 適用済みの中身が変わったら、止まる

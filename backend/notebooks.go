@@ -49,7 +49,6 @@ type notebook struct {
 	Task           string
 	CompetitionURL string
 	ColabPath      string
-	Visibility     string
 	Status         string
 	Preview        string
 	Cells          int
@@ -58,12 +57,12 @@ type notebook struct {
 	UpdatedAt      time.Time
 }
 
-const nbColumns = "id, owner_id, slug, title, platform, method, task, competition_url, colab_path, visibility, status, preview, cells, size_bytes, created_at, updated_at"
+const nbColumns = "id, owner_id, slug, title, platform, method, task, competition_url, colab_path, status, preview, cells, size_bytes, created_at, updated_at"
 
 func scanNotebook(row pgx.Row) (notebook, error) {
 	var n notebook
 	err := row.Scan(&n.ID, &n.OwnerID, &n.Slug, &n.Title, &n.Platform, &n.Method, &n.Task, &n.CompetitionURL, &n.ColabPath,
-		&n.Visibility, &n.Status, &n.Preview, &n.Cells, &n.SizeBytes, &n.CreatedAt, &n.UpdatedAt)
+		&n.Status, &n.Preview, &n.Cells, &n.SizeBytes, &n.CreatedAt, &n.UpdatedAt)
 	return n, err
 }
 
@@ -82,7 +81,6 @@ type notebookView struct {
 	Task           string        `json:"task"`
 	CompetitionURL string        `json:"competition_url"`
 	ColabPath      string        `json:"colab_path"`
-	Visibility     string        `json:"visibility"`
 	Status         string        `json:"status"`
 	Preview        string        `json:"preview"`
 	Cells          int           `json:"cells"`
@@ -96,7 +94,7 @@ type notebookView struct {
 func viewOf(n notebook, mine bool) notebookView {
 	return notebookView{
 		Slug: n.Slug, Title: n.Title, Platform: n.Platform, Method: n.Method, Task: n.Task, CompetitionURL: n.CompetitionURL,
-		ColabPath: n.ColabPath, Visibility: n.Visibility, Status: n.Status, Preview: n.Preview, Cells: n.Cells,
+		ColabPath: n.ColabPath, Status: n.Status, Preview: n.Preview, Cells: n.Cells,
 		CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, Mine: mine,
 	}
 }
@@ -185,7 +183,6 @@ const coverName = "cover.jpg"
 
 type ingestOpts struct {
 	Slug       string   // 空なら、title・ファイル名から作る（seed が固定したいとき）
-	Visibility string   // "public" は、描画済み（検査で見つかったものが無い）ときだけ
 	AllowKinds []string // 検査で見つかった規則のうち、確認済みの誤検出として許可するもの（seed だけ）
 	Cover      []byte   // 一覧のカードに使う JPEG（seed だけ。空なら、最初の出力の図）
 }
@@ -243,10 +240,6 @@ func (s *server) ingest(ctx context.Context, owner, filename string, body []byte
 	if open > 0 {
 		status = "checked"
 	}
-	visibility := "private"
-	if opts.Visibility == "public" && status == "rendered" {
-		visibility = "public"
-	}
 
 	preview := rend.Preview
 	if len(opts.Cover) > 0 {
@@ -260,9 +253,9 @@ func (s *server) ingest(ctx context.Context, owner, filename string, body []byte
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	n, err := scanNotebook(tx.QueryRow(ctx,
-		`INSERT INTO notebooks (owner_id, slug, title, platform, method, task, competition_url, colab_path, visibility, status, preview, cells, size_bytes)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+nbColumns,
-		owner, slug, title, meta.Platform, meta.Method, meta.Task, meta.CompetitionURL, meta.ColabPath, visibility, status, preview, rend.Cells, len(body)))
+		`INSERT INTO notebooks (owner_id, slug, title, platform, method, task, competition_url, colab_path, status, preview, cells, size_bytes)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+nbColumns,
+		owner, slug, title, meta.Platform, meta.Method, meta.Task, meta.CompetitionURL, meta.ColabPath, status, preview, rend.Cells, len(body)))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return zero, newHTTPError(http.StatusConflict, detailConflict)
@@ -297,7 +290,7 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
-// ---- 読み取り（持ち主の確認は SQL と比較で行う。他人の非公開は 404） ----
+// ---- 読み取り（持ち主の確認は SQL と比較で行う。検査を通っていないもの〔rendered 以外〕は、持ち主以外には 404） ----
 
 func (s *server) loadBySlug(ctx context.Context, slug string) (notebook, *httpError) {
 	if !slugPattern.MatchString(slug) {
@@ -313,7 +306,7 @@ func (s *server) loadBySlug(ctx context.Context, slug string) (notebook, *httpEr
 	return n, nil
 }
 
-// loadVisible は、公開されているもの、または持ち主のものを返す。それ以外は 404（存在も分からない）。
+// loadVisible は、検査を通った（rendered）もの、または持ち主のものを返す。それ以外は 404（存在も分からない）。
 func (s *server) loadVisible(ctx context.Context, r *http.Request) (notebook, bool, *httpError) {
 	n, e := s.loadBySlug(ctx, r.PathValue("slug"))
 	if e != nil {
@@ -324,7 +317,7 @@ func (s *server) loadVisible(ctx context.Context, r *http.Request) (notebook, bo
 		return n, false, e
 	}
 	mine := who != nil && who.Sub == n.OwnerID
-	if n.Visibility != "public" && !mine {
+	if n.Status != "rendered" && !mine {
 		return n, false, newHTTPError(http.StatusNotFound, detailNotFound)
 	}
 	return n, mine, nil
@@ -372,7 +365,7 @@ func (s *server) ownerView(ctx context.Context, n notebook) (notebookView, *http
 func (s *server) listPublic(w http.ResponseWriter, r *http.Request) *httpError {
 	ctx, cancel := dbContext(r)
 	defer cancel()
-	rows, err := s.db.Query(ctx, `SELECT `+nbColumns+` FROM notebooks WHERE visibility = 'public' ORDER BY id LIMIT 200`)
+	rows, err := s.db.Query(ctx, `SELECT `+nbColumns+` FROM notebooks WHERE status = 'rendered' ORDER BY id LIMIT 200`)
 	if err != nil {
 		return dbFailure(err)
 	}
@@ -411,7 +404,7 @@ func (s *server) listMine(w http.ResponseWriter, r *http.Request) *httpError {
 		var n notebook
 		var open int
 		if err := rows.Scan(&n.ID, &n.OwnerID, &n.Slug, &n.Title, &n.Platform, &n.Method, &n.Task, &n.CompetitionURL, &n.ColabPath,
-			&n.Visibility, &n.Status, &n.Preview, &n.Cells, &n.SizeBytes, &n.CreatedAt, &n.UpdatedAt, &open); err != nil {
+			&n.Status, &n.Preview, &n.Cells, &n.SizeBytes, &n.CreatedAt, &n.UpdatedAt, &open); err != nil {
 			return dbFailure(err)
 		}
 		v := viewOf(n, true)

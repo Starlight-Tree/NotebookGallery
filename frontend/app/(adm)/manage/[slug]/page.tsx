@@ -30,7 +30,6 @@ export default async function ManageNotebook({ params }: Props) {
   const nb = await getNotebook(slug);
   if (!nb || !nb.mine) notFound();
   const findings = nb.findings ?? [];
-  const isPublic = nb.visibility === 'public';
 
   return (
     <main className="manage">
@@ -68,14 +67,6 @@ export default async function ManageNotebook({ params }: Props) {
             </ul>
           </>
         )}
-      </section>
-
-      <section className="panel">
-        <h2>公開の状態</h2>
-        <p>
-          いまは <span className={`badge${isPublic ? ' public' : ''}`}>{isPublic ? '公開' : '非公開'}</span>
-          {isPublic ? '：ログインなしで、誰でも見られます。' : '：あなただけが見られます。'}
-        </p>
       </section>
     </main>
   );

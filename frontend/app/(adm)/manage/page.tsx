@@ -29,7 +29,6 @@ export default async function ManagePage() {
               <tr>
                 <th>題材</th>
                 <th>状態</th>
-                <th>公開</th>
                 <th>更新</th>
               </tr>
             </thead>
@@ -44,9 +43,6 @@ export default async function ManagePage() {
                       {STATUS[n.status] ?? n.status}
                       {(n.open_findings ?? 0) > 0 ? `（${n.open_findings} 件）` : ''}
                     </span>
-                  </td>
-                  <td>
-                    <span className={`badge${n.visibility === 'public' ? ' public' : ''}`}>{n.visibility === 'public' ? '公開' : '非公開'}</span>
                   </td>
                   <td>{n.updated_at.slice(0, 10)}</td>
                 </tr>

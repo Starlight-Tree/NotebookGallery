@@ -46,11 +46,6 @@ export default async function NotebookPage({ params }: Props) {
           )}
         </div>
       </div>
-      {nb.mine && nb.visibility === 'private' && (
-        <p className="note">
-          非公開です（あなただけが見られます）。<Link href={`/manage/${slug}`}>管理へ</Link>
-        </p>
-      )}
       <h1 className="page">{nb.title}</h1>
       {(meta || safeLink) && (
         <p className="meta">

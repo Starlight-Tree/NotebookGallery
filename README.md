@@ -68,7 +68,7 @@ flowchart LR
 The repository also contains a version with login: a Go API, a Python renderer (it shares `gallery/render.py` with the static build), a Next.js screen with Better Auth, and Postgres, run with Docker Compose. It is not deployed yet; the live demo above is still the static site.
 
 - The public pages look the same as the static site. Notebooks are added by the owner (`docker compose run --rm seed`); there is no upload.
-- A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding stays private.
+- A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding is shown to no one else.
 - Test account (for the demo only; email / password), created by `npm run seed:account`.
 
   ```text

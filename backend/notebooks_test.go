@@ -285,31 +285,24 @@ const nbJSON = `{"cells":[],"metadata":{},"nbformat":4,"nbformat_minor":5}`
 
 // ---- 取り込みと権限 ----
 
-func TestIngestAndVisibility(t *testing.T) {
+func TestIngestAndAccess(t *testing.T) {
 	e := newEnv(t, okRender(), nil)
 	a, b := e.token(t, userA), e.token(t, userB)
 
 	v := e.add(t, userA, map[string]string{"platform": "Kaggle", "method": "LightGBM", "competition_url": "https://example.com/c"})
 	slug := v["slug"].(string)
 	// 題は、指定が無ければ renderer が返した先頭の見出し。slug は、ASCII にならなければファイル名（"my notebook"）から
-	if v["title"] != "先頭の題" || slug != "my-notebook" || v["status"] != "rendered" || v["visibility"] != "private" || v["mine"] != true {
+	if v["title"] != "先頭の題" || slug != "my-notebook" || v["status"] != "rendered" || v["mine"] != true {
 		t.Fatalf("取り込みの結果が違う: %v", v)
 	}
 
-	// 非公開: 持ち主だけが見られる。他人・未ログインは 404（存在も分からない）
+	// 検査を通ったもの（rendered）は、誰でも見られる（ログインなしでも）
 	for _, path := range []string{"", "/article", "/assets/01.png", "/download"} {
-		if r := e.do("GET", "/notebooks/"+slug+path, a, "", nil); r.code != 200 {
-			t.Errorf("持ち主 %s: %d", path, r.code)
+		for who, tok := range map[string]string{"持ち主": a, "他人": b, "未ログイン": ""} {
+			if r := e.do("GET", "/notebooks/"+slug+path, tok, "", nil); r.code != 200 {
+				t.Errorf("%s %s: %d", who, path, r.code)
+			}
 		}
-		if r := e.do("GET", "/notebooks/"+slug+path, b, "", nil); r.code != 404 {
-			t.Errorf("他人 %s は 404: %d", path, r.code)
-		}
-		if r := e.do("GET", "/notebooks/"+slug+path, "", "", nil); r.code != 404 {
-			t.Errorf("未ログイン %s は 404: %d", path, r.code)
-		}
-	}
-	if r := e.do("GET", "/notebooks", "", "", nil); string(bytes.TrimSpace(r.body)) != "[]" {
-		t.Fatalf("非公開は公開の一覧に出ない: %s", r.body)
 	}
 
 	// 図の URL の頭は、画面の公開パス
@@ -322,26 +315,18 @@ func TestIngestAndVisibility(t *testing.T) {
 		t.Fatalf("原本のダウンロード: %q %v", dl.body, dl.hdr)
 	}
 
-	// 公開（描画済みのとき、取り込みで指定する）は、誰でも見られる。一覧にも出る
-	pub := e.add(t, userA, map[string]string{"title": "公開した題", "platform": "Nishika", "task": "Regression"}, ingestOpts{Visibility: "public"})
-	pslug := pub["slug"].(string)
-	if pub["visibility"] != "public" {
-		t.Fatalf("公開で取り込めない: %v", pub)
-	}
-	for _, path := range []string{"", "/article", "/assets/01.png", "/download"} {
-		if r := e.do("GET", "/notebooks/"+pslug+path, "", "", nil); r.code != 200 {
-			t.Errorf("公開後の未ログイン %s: %d", path, r.code)
-		}
-	}
+	// 一覧にも出る（id の順）
+	second := e.add(t, userA, map[string]string{"title": "二つ目の題", "platform": "Nishika", "task": "Regression"})
+	pslug := second["slug"].(string)
 	list := e.do("GET", "/notebooks", "", "", nil)
 	var items []map[string]any
 	_ = json.Unmarshal(list.body, &items)
-	if len(items) != 1 || items[0]["title"] != "公開した題" || items[0]["platform"] != "Nishika" || items[0]["task"] != "Regression" {
-		t.Fatalf("公開の一覧: %s", list.body)
+	if len(items) != 2 || items[0]["slug"] != slug || items[1]["title"] != "二つ目の題" || items[1]["platform"] != "Nishika" || items[1]["task"] != "Regression" {
+		t.Fatalf("一覧: %s", list.body)
 	}
-	// 公開の応答には、検査の結果や持ち主の印を入れない
+	// 未ログインへの応答には、検査の結果や持ち主の印を入れない
 	if _, has := e.do("GET", "/notebooks/"+pslug, "", "", nil).json(t)["findings"]; has {
-		t.Fatal("公開の応答に findings を入れない")
+		t.Fatal("未ログインの応答に findings を入れない")
 	}
 
 	// 書き込みの経路は無い（登録しない）。同じ道に GET がある所は 405、道ごと無い所は 404
@@ -364,7 +349,7 @@ func TestIngestAndVisibility(t *testing.T) {
 func TestCoverBecomesPreview(t *testing.T) {
 	e := newEnv(t, okRender(), nil)
 	jpg := []byte("\xff\xd8\xff\xe0jpeg")
-	v := e.add(t, userA, map[string]string{"title": "表紙つき"}, ingestOpts{Visibility: "public", Cover: jpg})
+	v := e.add(t, userA, map[string]string{"title": "表紙つき"}, ingestOpts{Cover: jpg})
 	if v["preview"] != "cover.jpg" {
 		t.Fatalf("preview: %v", v["preview"])
 	}
@@ -394,22 +379,38 @@ func TestMineList(t *testing.T) {
 	}
 }
 
-func TestFindingsKeepNotebookPrivate(t *testing.T) {
+func TestFindingsKeepNotebookHidden(t *testing.T) {
 	e := newEnv(t, okRender(map[string]any{"kind": "email", "cell_index": 2}, map[string]any{"kind": "drive-path", "cell_index": 4}), nil)
-	// 未許可の検査結果があれば、公開を求めても非公開の checked になる
-	v := e.add(t, userA, map[string]string{"title": "検査あり"}, ingestOpts{Visibility: "public"})
-	if v["status"] != "checked" || v["visibility"] != "private" || v["open_findings"] != float64(2) {
-		t.Fatalf("見つかったものがあれば checked・非公開: %v", v)
+	a, b := e.token(t, userA), e.token(t, userB)
+	// 未許可の検査結果があれば checked になり、持ち主だけが見られる。他人・未ログインは 404（存在も分からない）。一覧にも出ない
+	v := e.add(t, userA, map[string]string{"title": "検査あり"})
+	if v["status"] != "checked" || v["open_findings"] != float64(2) {
+		t.Fatalf("見つかったものがあれば checked: %v", v)
+	}
+	slug := v["slug"].(string)
+	for _, path := range []string{"", "/article", "/assets/01.png", "/download"} {
+		if r := e.do("GET", "/notebooks/"+slug+path, a, "", nil); r.code != 200 {
+			t.Errorf("持ち主 %s: %d", path, r.code)
+		}
+		if r := e.do("GET", "/notebooks/"+slug+path, b, "", nil); r.code != 404 {
+			t.Errorf("他人 %s は 404: %d", path, r.code)
+		}
+		if r := e.do("GET", "/notebooks/"+slug+path, "", "", nil); r.code != 404 {
+			t.Errorf("未ログイン %s は 404: %d", path, r.code)
+		}
+	}
+	if r := e.do("GET", "/notebooks", "", "", nil); string(bytes.TrimSpace(r.body)) != "[]" {
+		t.Fatalf("検査で見つかったものは一覧に出ない: %s", r.body)
 	}
 	// 1 件だけ許可しても、残りがあれば同じ
-	v = e.add(t, userA, map[string]string{"title": "一部だけ許可"}, ingestOpts{Visibility: "public", AllowKinds: []string{"email"}})
-	if v["status"] != "checked" || v["visibility"] != "private" || v["open_findings"] != float64(1) {
-		t.Fatalf("残りがあれば checked・非公開: %v", v)
+	v = e.add(t, userA, map[string]string{"title": "一部だけ許可"}, ingestOpts{AllowKinds: []string{"email"}})
+	if v["status"] != "checked" || v["open_findings"] != float64(1) {
+		t.Fatalf("残りがあれば checked: %v", v)
 	}
-	// すべて許可（確認済みの誤検出）なら、rendered で公開できる。許可の印は残る
-	v = e.add(t, userA, map[string]string{"title": "すべて許可"}, ingestOpts{Visibility: "public", AllowKinds: []string{"email", "drive-path"}})
-	if v["status"] != "rendered" || v["visibility"] != "public" || v["open_findings"] != float64(0) {
-		t.Fatalf("すべて許可なら rendered・公開: %v", v)
+	// すべて許可（確認済みの誤検出）なら、rendered で誰にでも見える。許可の印は残る
+	v = e.add(t, userA, map[string]string{"title": "すべて許可"}, ingestOpts{AllowKinds: []string{"email", "drive-path"}})
+	if v["status"] != "rendered" || v["open_findings"] != float64(0) {
+		t.Fatalf("すべて許可なら rendered: %v", v)
 	}
 	for _, f := range v["findings"].([]any) {
 		if f.(map[string]any)["allowed"] != true {
@@ -463,13 +464,14 @@ func TestSecurityHeadersAndBadPaths(t *testing.T) {
 	if code := e.do("GET", "/notebooks/x/assets/../../x", "", "", nil).code; code == 200 {
 		t.Errorf("パスの .. は通らない: %d", code)
 	}
-	// 不正なトークンは、未ログインとして扱う（公開は見られる・非公開は 404・書き込みは 401）
-	slug := e.add(t, userA, map[string]string{"title": "T"})["slug"].(string)
-	if code := e.do("GET", "/notebooks/"+slug, "garbage", "", nil).code; code != 404 {
-		t.Errorf("非公開は、不正なトークンでは 404: %d", code)
-	}
-	pub := e.add(t, userA, map[string]string{"title": "P"}, ingestOpts{Visibility: "public"})["slug"].(string)
+	// 不正なトークンは、未ログインとして扱う（検査を通ったものは見られる・検査で見つかったものは 404・書き込みは 401）
+	pub := e.add(t, userA, map[string]string{"title": "P"})["slug"].(string)
 	if code := e.do("GET", "/notebooks/"+pub, "garbage", "", nil).code; code != 200 {
-		t.Errorf("公開は、不正なトークンでも見られる: %d", code)
+		t.Errorf("検査を通ったものは、不正なトークンでも見られる: %d", code)
+	}
+	h := newEnv(t, okRender(map[string]any{"kind": "email", "cell_index": 1}), nil)
+	hidden := h.add(t, userA, map[string]string{"title": "H"})["slug"].(string)
+	if code := h.do("GET", "/notebooks/"+hidden, "garbage", "", nil).code; code != 404 {
+		t.Errorf("検査で見つかったものは、不正なトークンでは 404: %d", code)
 	}
 }
