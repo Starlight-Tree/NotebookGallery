@@ -32,6 +32,7 @@ class Entry:
     title: str | None = None
     source: str = ""
     method: str = ""
+    task: str = ""
     link: str = ""
     link_label: str = "コンペのページ"
     allow: list[str] = field(default_factory=list)
@@ -44,6 +45,7 @@ class Config:
     repo: str = ""
     branch: str = "main"
     note: str = ""
+    tasks: list[str] = field(default_factory=list)  # 一覧の見出し（課題の種類）の並び
     entries: list[Entry] = field(default_factory=list)
 
 
@@ -59,6 +61,7 @@ def load_config(root: Path) -> Config:
         repo=raw.get("repo", ""),
         branch=raw.get("branch", "main"),
         note=raw.get("note", ""),
+        tasks=[str(t) for t in raw.get("tasks") or []],
     )
     nb_dir = root / "notebooks"
     listed: set[str] = set()
@@ -73,6 +76,7 @@ def load_config(root: Path) -> Config:
                 title=item.get("title"),
                 source=item.get("source", ""),
                 method=item.get("method", ""),
+                task=item.get("task", ""),
                 link=item.get("link", ""),
                 link_label=item.get("link_label", Entry.link_label),
                 allow=list(item.get("allow") or []),
@@ -82,6 +86,29 @@ def load_config(root: Path) -> Config:
         if path.name not in listed:
             cfg.entries.append(Entry(path=path))
     return cfg
+
+
+OTHER = "その他"
+
+
+def group_cards(cards: list[dict], order: list[str]) -> list[dict]:
+    """カードを課題の種類（task）ごとの組にする。
+
+    並びは、order にある種類が先、そのほかは出てきた順、task が無いものは最後の「その他」。
+    どのカードにも task が無いときは、見出しなしの 1 組にする。
+    """
+    if not cards:
+        return []
+    if not any(c["task"] for c in cards):
+        return [{"name": "", "cards": cards}]
+    present = {c["task"] for c in cards if c["task"]}
+    names = [t for t in dict.fromkeys(order) if t in present]
+    names += [t for t in dict.fromkeys(c["task"] for c in cards if c["task"]) if t not in names]
+    groups = [{"name": n, "cards": [c for c in cards if c["task"] == n]} for n in names]
+    rest = [c for c in cards if not c["task"]]
+    if rest:
+        groups.append({"name": OTHER, "cards": rest})
+    return groups
 
 
 def check(cfg: Config) -> list[str]:
@@ -157,11 +184,12 @@ def build(root: Path, out: Path) -> list[str]:
                 "title": title,
                 "meta": meta,
                 "preview": preview,
+                "task": e.task,
             }
         )
 
     index = env.get_template("index.html").render(
-        **common, root="", heading=cfg.heading, cards=cards
+        **common, root="", heading=cfg.heading, groups=group_cards(cards, cfg.tasks)
     )
     (out / "index.html").write_text(index, "utf-8")
     return [c["slug"] for c in cards]

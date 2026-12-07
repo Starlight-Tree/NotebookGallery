@@ -4,7 +4,7 @@ import nbformat
 import pytest
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
 
-from gallery.build import CheckFailed, build
+from gallery.build import CheckFailed, build, group_cards
 from gallery.check import scan
 
 PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -196,3 +196,53 @@ def test_output_directory_must_be_inside_the_repo(tmp_path):
     root = project(tmp_path / "repo", [new_markdown_cell("x")])
     with pytest.raises(ValueError):
         build(root, tmp_path / "elsewhere")
+
+
+# ---- 一覧の見出し（task） ----
+
+
+def _cards(*tasks):
+    return [
+        {"slug": f"n{i}", "title": f"N{i}", "meta": "", "preview": "", "task": t}
+        for i, t in enumerate(tasks)
+    ]
+
+
+def test_group_cards_orders_known_then_new_then_other():
+    groups = group_cards(
+        _cards("回帰", "", "分類", "自然言語処理", "分類", "音声"), ["分類", "回帰", "時系列"]
+    )
+    assert [g["name"] for g in groups] == ["分類", "回帰", "自然言語処理", "音声", "その他"]
+    assert [c["slug"] for c in groups[0]["cards"]] == ["n2", "n4"]  # 種類の中は、元の並び
+    assert [c["slug"] for c in groups[-1]["cards"]] == ["n1"]
+
+
+def test_group_cards_without_any_task_is_one_group_without_heading():
+    assert group_cards(_cards("", ""), ["分類"]) == [{"name": "", "cards": _cards("", "")}]
+    assert group_cards([], ["分類"]) == []
+
+
+def test_index_has_a_heading_per_task(tmp_path):
+    root = project(
+        tmp_path,
+        [new_markdown_cell("# A")],
+        yml="tasks: [分類, 回帰]\nnotebooks:\n  - file: demo.ipynb\n    task: 回帰\n",
+    )
+    other = new_notebook()
+    other.cells = [new_markdown_cell("# B")]
+    (root / "notebooks" / "other.ipynb").write_text(nbformat.writes(other), "utf-8")
+    build(root, root / "dist")
+    index = page(root, "index.html")
+    assert '<h2 class="gh">回帰<span>1</span></h2>' in index
+    assert '<h2 class="gh">その他<span>1</span></h2>' in index  # yml に task が無いもの
+    assert "<h3>A</h3>" in index and "<h2>A</h2>" not in index  # 見出しの下のカードは 1 段下げる
+    assert index.index("回帰") < index.index("その他")
+    plain = project_plain(tmp_path / "plain")
+    assert 'class="gh"' not in plain and "<h2>A</h2>" in plain  # task が無ければ、見出しなし
+
+
+def project_plain(path: Path) -> str:
+    path.mkdir()
+    root = project(path, [new_markdown_cell("# A")])
+    build(root, root / "dist")
+    return page(root, "index.html")

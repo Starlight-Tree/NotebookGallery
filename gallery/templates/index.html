@@ -2,28 +2,33 @@
 {% block main %}
 <main class="wide">
   <h1 class="visually-hidden">{{ heading }}</h1>
-  {% if cards %}
-  <div class="cards">
-    {% for c in cards %}
-    <a class="card" href="{{ c.slug }}/">
-      <div class="thumb">
-        {% if c.preview %}
-        <img src="{{ c.preview }}"{% if c.preview.endswith("/cover.jpg") %} class="cover"{% endif %} alt="" loading="lazy">
-        {% else %}
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
-        {% endif %}
-      </div>
-      <div class="body">
-        <h2>{{ c.title }}</h2>
-        {% if c.meta %}
-        <p>{{ c.meta }}</p>
-        {% endif %}
-      </div>
-    </a>
-    {% endfor %}
-  </div>
+  {% for g in groups %}
+  <section class="group">
+    {% if g.name %}
+    <h2 class="gh">{{ g.name }}<span>{{ g.cards|length }}</span></h2>
+    {% endif %}
+    <div class="cards">
+      {% for c in g.cards %}
+      <a class="card" href="{{ c.slug }}/">
+        <div class="thumb">
+          {% if c.preview %}
+          <img src="{{ c.preview }}"{% if c.preview.endswith("/cover.jpg") %} class="cover"{% endif %} alt="" loading="lazy">
+          {% else %}
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+          {% endif %}
+        </div>
+        <div class="body">
+          {% if g.name %}<h3>{{ c.title }}</h3>{% else %}<h2>{{ c.title }}</h2>{% endif %}
+          {% if c.meta %}
+          <p>{{ c.meta }}</p>
+          {% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
   {% else %}
   <p class="muted">ノートブックがありません。notebooks/ に .ipynb を入れてください。</p>
-  {% endif %}
+  {% endfor %}
 </main>
 {% endblock %}
