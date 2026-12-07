@@ -6,7 +6,7 @@ repo: Starlight-Tree/NotebookGallery   # 「Colab で開く」のリンクに使
 branch: main
 # note: 各ノートブックのページに 1 行だけ出す文（今は出していない）
 # tasks: 一覧の見出し（課題の種類）の並び。各ノートブックの task がここに無い種類は、この後ろに出る。task が無いものは最後の「Other」。
-tasks: [Classification, Regression, Time Series, Clustering]
+tasks: [Classification, Regression, Clustering]
 
 notebooks:
   - file: titanic.ipynb
@@ -28,7 +28,7 @@ notebooks:
   - file: vegetable-price.ipynb
     source: Nishika
     method: SARIMA
-    task: Time Series
+    task: Regression
     allow: [drive-path]
   - file: automated-machine-learning.ipynb
     source: Learn
@@ -43,7 +43,7 @@ notebooks:
   - file: lstm-stock-prediction.ipynb
     source: Learn
     method: LSTM
-    task: Time Series
+    task: Regression
     allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み。MinMaxScaler の表示）
   - file: grid-search.ipynb
     title: Grid Search and Random Search with SVM

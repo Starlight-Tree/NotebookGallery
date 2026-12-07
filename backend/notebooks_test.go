@@ -323,7 +323,7 @@ func TestIngestAndVisibility(t *testing.T) {
 	}
 
 	// 公開（描画済みのとき、取り込みで指定する）は、誰でも見られる。一覧にも出る
-	pub := e.add(t, userA, map[string]string{"title": "公開した題", "platform": "Nishika", "task": "Time Series"}, ingestOpts{Visibility: "public"})
+	pub := e.add(t, userA, map[string]string{"title": "公開した題", "platform": "Nishika", "task": "Regression"}, ingestOpts{Visibility: "public"})
 	pslug := pub["slug"].(string)
 	if pub["visibility"] != "public" {
 		t.Fatalf("公開で取り込めない: %v", pub)
@@ -336,7 +336,7 @@ func TestIngestAndVisibility(t *testing.T) {
 	list := e.do("GET", "/notebooks", "", "", nil)
 	var items []map[string]any
 	_ = json.Unmarshal(list.body, &items)
-	if len(items) != 1 || items[0]["title"] != "公開した題" || items[0]["platform"] != "Nishika" || items[0]["task"] != "Time Series" {
+	if len(items) != 1 || items[0]["title"] != "公開した題" || items[0]["platform"] != "Nishika" || items[0]["task"] != "Regression" {
 		t.Fatalf("公開の一覧: %s", list.body)
 	}
 	// 公開の応答には、検査の結果や持ち主の印を入れない

@@ -218,7 +218,7 @@ def test_group_cards_orders_known_then_new_then_other():
             "Classification",
             "Speech",
         ),
-        ["Classification", "Regression", "Time Series"],
+        ["Classification", "Regression", "Clustering"],
     )
     assert [g["name"] for g in groups] == [
         "Classification",

@@ -1,7 +1,7 @@
 // 一覧を、課題の種類（task）ごとの組にする。静的サイト（gallery/build.py の group_cards）と同じ規則。
 // 並びは、TASK_ORDER にある種類が先、そのほかは出てきた順、task が無いものは最後の「Other」。
 // どれにも task が無いときは、見出しなしの 1 組にする。
-export const TASK_ORDER: readonly string[] = ['Classification', 'Regression', 'Time Series', 'Clustering'];
+export const TASK_ORDER: readonly string[] = ['Classification', 'Regression', 'Clustering'];
 export const OTHER = 'Other';
 
 export type Group<T> = { name: string; items: T[] };
