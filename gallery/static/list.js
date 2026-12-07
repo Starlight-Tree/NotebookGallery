@@ -1,4 +1,4 @@
-// 一覧の「4 枚以上の段」を、矢印か横スワイプで無限に回す。
+// 一覧の動き。(1) 「4 枚以上の段」を、矢印か横スワイプで無限に回す。(2) 切れている題に触れると、全文を出す。
 // 前後に同じカードの写し（inert）を置き、端に着いたら、同じ見た目の位置へ黙って戻す。幅 900px 未満は、CSS が折り返しのグリッドにする。
 (function () {
   var wide = window.matchMedia("(min-width: 900px)");
@@ -39,4 +39,30 @@
     rail.querySelector(".prev").addEventListener("click", function () { go(-1); });
     rail.querySelector(".next").addEventListener("click", function () { go(1); });
   });
+})();
+
+// 切れている題（1 行で「…」になったもの）に触れる・フォーカスすると、全文を、その下（入らなければ上）に出す。frontend/src/lib/tip.ts と同じ置き方。
+(function () {
+  var tip = document.createElement("div");
+  tip.className = "tip";
+  tip.setAttribute("aria-hidden", "true");
+  document.body.appendChild(tip);
+  function hide() { tip.classList.remove("on"); }
+  function show(card) {
+    var t = card.querySelector("h2, h3");
+    if (!t || t.scrollWidth <= t.clientWidth) { hide(); return; }
+    tip.textContent = t.textContent;
+    var a = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    tip.style.left = Math.max(8, Math.min(a.left, vw - w - 8)) + "px";
+    tip.style.top = (a.bottom + 6 + h + 8 <= vh ? a.bottom + 6 : Math.max(8, a.top - 6 - h)) + "px";
+    tip.classList.add("on");
+  }
+  function onEnter(e) {
+    var card = e.target.closest && e.target.closest(".card");
+    if (card) show(card); else hide();
+  }
+  document.addEventListener("mouseover", onEnter);
+  document.addEventListener("focusin", onEnter);
+  document.addEventListener("focusout", hide);
+  window.addEventListener("scroll", hide, true);
 })();

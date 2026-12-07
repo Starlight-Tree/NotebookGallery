@@ -283,8 +283,8 @@ def test_a_row_of_four_or_more_loops_and_three_or_fewer_stays_still(tmp_path):
     assert (
         'class="rail loop"' in index and 'class="nav prev"' in index and 'class="nav next"' in index
     )
-    assert '<script src="rail.js" defer></script>' in index
-    assert (root / "dist" / "rail.js").exists()
+    assert '<script src="list.js" defer></script>' in index
+    assert (root / "dist" / "list.js").exists()
 
     (tmp_path / "three").mkdir()
     root3 = project(tmp_path / "three", [new_markdown_cell("# Demo")])

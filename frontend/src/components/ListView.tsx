@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Notebook } from '../lib/api.ts';
 import { groupByTask } from '../lib/group.ts';
 import Rail from './Rail.tsx';
+import TitleTip from './TitleTip.tsx';
 
 type Item = Pick<Notebook, 'slug' | 'title' | 'platform' | 'method' | 'task' | 'preview'>;
 
@@ -36,6 +37,7 @@ export default function ListView({ items }: { items: Item[] }) {
   return (
     <>
       <h1 className="visually-hidden">ノートブック</h1>
+      <TitleTip />
       {groupByTask(items).map((g) => (
         <section className="group" key={g.name || 'all'}>
           {g.name ? (
