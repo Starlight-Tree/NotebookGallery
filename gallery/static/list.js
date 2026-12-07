@@ -1,4 +1,4 @@
-// 一覧の動き。(1) 「4 枚以上の段」を、矢印か横スワイプで無限に回す。(2) 切れている題に触れると、全文を出す。
+// 一覧の動き。(1) 「4 枚以上の段」を、矢印か横スワイプで無限に回す。見出しを押すと、その種類の全カードを全展開する（もう一度押すと戻る）。(2) 切れている題に触れると、全文を出す。
 // 前後に同じカードの写し（inert）を置き、端に着いたら、同じ見た目の位置へ黙って戻す。幅 900px 未満は、CSS が折り返しのグリッドにする。
 (function () {
   var wide = window.matchMedia("(min-width: 900px)");
@@ -29,13 +29,19 @@
     track.addEventListener("scroll", function () {
       clearTimeout(timer);
       timer = setTimeout(function () {
-        if (!wide.matches) return;
+        if (!wide.matches || rail.classList.contains("open")) return;
         var w = step() * cards.length, x = track.scrollLeft;
         if (x < w - 1) jump(x + w);
         else if (x >= 2 * w - 1) jump(x - w);
       }, 140);
     }, { passive: true });
     function go(dir) { track.scrollBy({ left: dir * step(), behavior: reduce.matches ? "auto" : "smooth" }); }
+    var toggle = rail.parentNode.querySelector(".gt");
+    toggle.addEventListener("click", function () {
+      var open = rail.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open && wide.matches) jump(step() * cards.length);
+    });
     rail.querySelector(".prev").addEventListener("click", function () { go(-1); });
     rail.querySelector(".next").addEventListener("click", function () { go(1); });
   });

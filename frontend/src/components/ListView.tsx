@@ -29,7 +29,7 @@ function Card({ c, level }: { c: Item; level: 2 | 3 }) {
   );
 }
 
-// 公開の一覧。課題の種類（task）ごとに、見出しと横一列（3 枚ずつ。4 枚以上は無限に回る）。
+// 公開の一覧。課題の種類（task）ごとに、見出しと横一列（3 枚ずつ。4 枚以上は無限に回り、見出しを押すと全展開）。
 // task がどれにも無いときは、見出しなしのグリッド。
 export default function ListView({ items }: { items: Item[] }) {
   if (items.length === 0) return <p className="muted empty">公開されているノートブックは、まだありません。</p>;
@@ -41,13 +41,7 @@ export default function ListView({ items }: { items: Item[] }) {
       {groupByTask(items).map((g) => (
         <section className="group" key={g.name || 'all'}>
           {g.name ? (
-            <>
-              <h2 className="gh">
-                {g.name}
-                <span>{g.items.length}</span>
-              </h2>
-              <Rail name={g.name} items={g.items.map((c) => <Card key={c.slug} c={c} level={3} />)} />
-            </>
+            <Rail name={g.name} items={g.items.map((c) => <Card key={c.slug} c={c} level={3} />)} />
           ) : (
             <div className="cards">
               {g.items.map((c) => (

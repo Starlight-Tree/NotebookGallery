@@ -285,6 +285,8 @@ def test_a_row_of_four_or_more_loops_and_three_or_fewer_stays_still(tmp_path):
     )
     assert '<script src="list.js" defer></script>' in index
     assert (root / "dist" / "list.js").exists()
+    # 見出しは押せる（全展開）。押す前は閉じている
+    assert 'class="gt" aria-expanded="false">Classification<span>4</span>' in index
 
     (tmp_path / "three").mkdir()
     root3 = project(tmp_path / "three", [new_markdown_cell("# Demo")])
@@ -295,3 +297,4 @@ def test_a_row_of_four_or_more_loops_and_three_or_fewer_stays_still(tmp_path):
     assert (
         'class="rail"' in index3 and 'class="rail loop"' not in index3 and "nav prev" not in index3
     )
+    assert 'class="gt"' not in index3 and '<h2 class="gh">Regression<span>3</span></h2>' in index3

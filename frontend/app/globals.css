@@ -173,7 +173,14 @@ h1.page { margin: 0 0 28px; font-size: 26px; line-height: 1.3; }
 /* 種類ごとの横一列（幅 900px 以上）。3 枚ずつ見せ、4 枚以上の段は、矢印か横スワイプで無限に回る（前後に同じカードの写しを置いて、端で位置を戻す）。狭いときは、折り返しのグリッド */
 .rail { position: relative; }
 .rail .nav, .clones { display: none; }
+/* 4 枚以上の種類の見出しは押せる（押すと全展開。幅 900px 以上のみ）。右の山形は、開くと上向きに */
+.gt { display: inline-flex; align-items: baseline; gap: 10px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: default; }
+.gt svg { align-self: center; color: var(--muted); transition: transform 0.15s; }
+.gt:hover svg { color: var(--text); }
+.gt[aria-expanded='true'] svg { transform: rotate(180deg); }
+@media (max-width: 899px) { .gt svg { display: none; } }
 @media (min-width: 900px) {
+  .gt { cursor: pointer; }
   .group { margin-bottom: 24px; }
   .group:last-child { margin-bottom: 0; }
   .gh { margin-bottom: 10px; }
@@ -194,6 +201,9 @@ h1.page { margin: 0 0 28px; font-size: 26px; line-height: 1.3; }
   .rail.loop .nav:hover { background: var(--surface-muted); }
   .rail .prev { left: -14px; }
   .rail .next { right: -14px; }
+  /* 全展開: その種類の全カードを 3 列で折り返す。矢印と写しは隠す */
+  .rail.open .track.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; padding: 0; margin: 0; }
+  .rail.open .clones, .rail.loop.open .nav { display: none; }
 }
 
 /* 管理画面の表（行の高さと文字は MixSim の一覧に合わせる） */
