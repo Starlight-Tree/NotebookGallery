@@ -1,27 +1,7 @@
 {% extends "base.html" %}
-{% block head %}
-<script>
-  (function () {
-    var d = document.documentElement;
-    try { if (localStorage.getItem("gallery-view") === "table") d.dataset.view = "table"; } catch (e) {}
-  })();
-</script>
-{% endblock %}
 {% block main %}
 <main class="wide">
-  <div class="head">
-    <h1 class="visually-hidden">{{ heading }}</h1>
-    {% if cards %}
-    <div class="views" role="group" aria-label="表示の切り替え">
-      <button type="button" data-set="cards" aria-label="カード" title="カード" aria-pressed="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      </button>
-      <button type="button" data-set="table" aria-label="表" title="表" aria-pressed="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-    </div>
-    {% endif %}
-  </div>
+  <h1 class="visually-hidden">{{ heading }}</h1>
   {% if cards %}
   <div class="cards">
     {% for c in cards %}
@@ -42,38 +22,6 @@
     </a>
     {% endfor %}
   </div>
-  <div class="list">
-    <table>
-      <thead>
-        <tr><th>題材</th><th>プラットフォーム</th><th>手法</th></tr>
-      </thead>
-      <tbody>
-        {% for c in cards %}
-        <tr>
-          <td><a href="{{ c.slug }}/">{{ c.title }}</a></td>
-          <td>{{ c.source }}</td>
-          <td>{{ c.method }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <script>
-    (function () {
-      var d = document.documentElement, buttons = document.querySelectorAll(".views button");
-      function show(v) {
-        d.dataset.view = v;
-        buttons.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.set === v); });
-      }
-      show(d.dataset.view === "table" ? "table" : "cards");
-      buttons.forEach(function (b) {
-        b.addEventListener("click", function () {
-          show(b.dataset.set);
-          try { localStorage.setItem("gallery-view", b.dataset.set); } catch (e) {}
-        });
-      });
-    })();
-  </script>
   {% else %}
   <p class="muted">ノートブックがありません。notebooks/ に .ipynb を入れてください。</p>
   {% endif %}

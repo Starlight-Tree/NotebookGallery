@@ -6,9 +6,9 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 
 **[Live demo](https://notebookgallery.starlight-tree.workers.dev)** (a Cloudflare Worker forwards to Cloud Run; the data is in Prisma Postgres)
 
-| List (cards) | List (table) |
-|---|---|
-| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="Notebook list as cards, each with the first figure of the notebook" src="docs/screenshots/01-list.jpg"></picture></a> | <a href="docs/screenshots/02-table.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/02-table-dark.jpg"><img alt="Notebook list as a table of subject, platform and method" src="docs/screenshots/02-table.jpg"></picture></a> |
+| List |
+|---|
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="Notebook list as cards, each with the first figure of the notebook" src="docs/screenshots/01-list.jpg"></picture></a> |
 
 | Notebook page | Outputs |
 |---|---|
@@ -17,7 +17,7 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 ## Features
 
 - **Notebooks as pages:** every `.ipynb` in `notebooks/` becomes a page with Colab-like cells: the execution count on the left, the code and its outputs in one box, highlighted code, tables, plots and text.
-- **List:** cards with the first figure of each notebook, or a table of subject, platform and method. The choice is remembered.
+- **List:** cards with the first figure of each notebook.
 - **Buttons:** open the notebook in Colab, or download the original `.ipynb` (the one that passed the check below).
 - **Header and dark mode:** with a mouse, the header hides until the pointer reaches the top edge. Dark mode follows the OS setting, with a button in the header.
 - **Safe outputs:** HTML outputs are sanitized with nh3; outputs that contain scripts (for example LIME) are shown in a sandboxed iframe.

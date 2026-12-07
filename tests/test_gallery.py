@@ -78,7 +78,8 @@ def test_build_renders_markdown_code_and_labels(tmp_path):
     index = page(root, "index.html")
     assert 'class="theme"' in index and 'class="theme"' in page(root)
     assert '<h1 class="visually-hidden">' in index  # 見出しは、読み上げ用に残す
-    assert 'href="demo/"' in index and 'class="cards"' in index and 'class="list"' in index
+    assert 'href="demo/"' in index and 'class="cards"' in index
+    assert 'class="list"' not in index and 'class="views"' not in index  # 表への切り替えは無い
 
 
 def test_image_output_is_saved_and_used_as_card_preview(tmp_path):
@@ -179,9 +180,7 @@ def test_yml_title_links_and_unlisted_notebooks(tmp_path):
     ).read_text("utf-8")
     assert "<h2>From notebook</h2>" in html  # 題が違うときは、本文の見出しを残す
     assert "Other" in page(root, "index.html")
-    assert "<td>Kaggle</td>" in page(root, "index.html") and "<td>LightGBM</td>" in page(
-        root, "index.html"
-    )
+    assert "Kaggle · LightGBM" in page(root, "index.html")  # カードの下の 1 行
 
 
 def test_build_stops_on_secret_and_writes_nothing(tmp_path):

@@ -6,9 +6,9 @@
 
 **[Live demo](https://notebookgallery.starlight-tree.workers.dev)**（Cloudflare の Worker が Cloud Run へ転送し、データは Prisma Postgres に入っています）
 
-| 一覧（カード） | 一覧（表） |
-|---|---|
-| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧（カード）。各カードにノートブックの最初の図" src="docs/screenshots/01-list.jpg"></picture></a> | <a href="docs/screenshots/02-table.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/02-table-dark.jpg"><img alt="ノートブックの一覧（表）。題材・プラットフォーム・手法" src="docs/screenshots/02-table.jpg"></picture></a> |
+| 一覧 |
+|---|
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧（カード）。各カードにノートブックの最初の図" src="docs/screenshots/01-list.jpg"></picture></a> |
 
 | ノートブックのページ | 出力 |
 |---|---|
@@ -17,7 +17,7 @@
 ## 特徴
 
 - **ノートブックがそのままページに:** `notebooks/` の `.ipynb` が、Colab のセルのようなページになります。左に実行番号、入力と出力を 1 つの枠にまとめ、色つきのコード・表・グラフ・文字の出力を出します。
-- **一覧:** ノートブックの最初の図つきのカードか、題材・プラットフォーム・手法の表。選んだ表示は覚えています。
+- **一覧:** ノートブックの最初の図つきのカード。
 - **ボタン:** Colab で開く、または元の `.ipynb`（下の確認を通したもの）をダウンロードします。
 - **ヘッダーとダークモード:** マウスのある環境では、ヘッダーは上端にポインターが来るまで隠れます。ダークモードは OS の設定に従い、ヘッダーにボタンがあります。
 - **安全な出力:** HTML の出力は nh3 で無害化し、スクリプトを含む出力（LIME など）は、切り離した iframe に表示します。

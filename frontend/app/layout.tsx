@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
-// 描画前に、js クラス・テーマ・一覧の表示（カード / 表）を決める（ちらつきを防ぐ）。保存先は localStorage（gallery-theme・gallery-view）。
-const INIT = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("gallery-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t;if(localStorage.getItem("gallery-view")==="table")d.dataset.view="table";}catch(e){}})();`;
+// 描画前に、js クラスとテーマを決める（ちらつきを防ぐ）。保存先は localStorage（gallery-theme）。
+const INIT = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("gallery-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t;}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // data-theme・data-view・class は、描画前のスクリプトが付ける（サーバーの出力とは違うので、警告を止める）
+    // data-theme・class は、描画前のスクリプトが付ける（サーバーの出力とは違うので、警告を止める）
     <html lang="ja" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

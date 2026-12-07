@@ -156,8 +156,6 @@ def build(root: Path, out: Path) -> list[str]:
                 "slug": slug,
                 "title": title,
                 "meta": meta,
-                "source": e.source,
-                "method": e.method,
                 "preview": preview,
             }
         )
