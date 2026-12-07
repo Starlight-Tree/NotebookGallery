@@ -8,7 +8,7 @@
 
 | 一覧 |
 |---|
-| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧（カード）。各カードにノートブックの最初の図" src="docs/screenshots/01-list.jpg"></picture></a> |
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="ノートブックの一覧。課題の種類ごとの見出しの下に、カードが並ぶ" src="docs/screenshots/01-list.jpg"></picture></a> |
 
 | ノートブックのページ | 出力 |
 |---|---|
@@ -33,7 +33,7 @@ python -m http.server 8000 -d dist      # 確認
 ```
 
 - サイト: <http://127.0.0.1:8000>。
-- ノートブックを足すには、実行済みの `.ipynb` を `notebooks/` に入れます（Colab の「GitHub にコピーを保存」で入れられます）。一覧に載ります。`notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・コンペのリンクを書きます。
+- ノートブックを足すには、実行済みの `.ipynb` を `notebooks/` に入れます（Colab の「GitHub にコピーを保存」で入れられます）。一覧に載ります。`notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類（一覧の見出し）・コンペのリンクを書きます。
 - `python scripts/import_script.py notebooks/x.ipynb < 元.py` で、Colab の `.py` を、出力なしのノートブックにします。
 
 テスト: 開発コンテナ（`.devcontainer/`）で、`pytest` と `ruff check . && ruff format --check .` を実行します。
@@ -94,7 +94,7 @@ docker compose run --rm seed                                     # notebooks/ �
 
 | 文書 | 内容 |
 |---|---|
-| [notebooks.yml](notebooks.yml) | サイト名、Colab のリンクに使うリポジトリ、ノートブックごとのプラットフォーム・手法・リンク |
+| [notebooks.yml](notebooks.yml) | サイト名、Colab のリンクに使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類・リンク |
 | [CLAUDE.md](CLAUDE.md) | 開発の決まり（AI エージェント向け） |
 
 ## このリポジトリについて

@@ -8,7 +8,7 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 
 | List |
 |---|
-| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="Notebook list as cards, each with the first figure of the notebook" src="docs/screenshots/01-list.jpg"></picture></a> |
+| <a href="docs/screenshots/01-list.jpg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/01-list-dark.jpg"><img alt="Notebook list as cards under a heading per task type, each with a cover picture" src="docs/screenshots/01-list.jpg"></picture></a> |
 
 | Notebook page | Outputs |
 |---|---|
@@ -33,7 +33,7 @@ python -m http.server 8000 -d dist      # preview
 ```
 
 - Site: <http://127.0.0.1:8000>.
-- To add a notebook, put the executed `.ipynb` into `notebooks/` (in Colab, "Save a copy in GitHub" does it). It appears in the list. `notebooks.yml` is optional: site title, the repository used for the "Open in Colab" link, and the platform, method and competition link of each notebook.
+- To add a notebook, put the executed `.ipynb` into `notebooks/` (in Colab, "Save a copy in GitHub" does it). It appears in the list. `notebooks.yml` is optional: site title, the repository used for the "Open in Colab" link, and the platform, method, task type (the list's section headings) and competition link of each notebook.
 - `python scripts/import_script.py notebooks/x.ipynb < source.py` turns a Colab `.py` export into a notebook without outputs.
 
 Tests: in the dev container (`.devcontainer/`), run `pytest` and `ruff check . && ruff format --check .`.
@@ -94,7 +94,7 @@ The documents are in Japanese.
 
 | Document | Contents |
 |---|---|
-| [notebooks.yml](notebooks.yml) | Site title, the repository for the Colab links, and the platform, method and link of each notebook |
+| [notebooks.yml](notebooks.yml) | Site title, the repository for the Colab links, and the platform, method, task type and link of each notebook |
 | [CLAUDE.md](CLAUDE.md) | Development conventions (for AI agents) |
 
 ## About this repository
