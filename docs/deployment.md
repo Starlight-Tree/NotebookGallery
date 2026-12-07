@@ -60,7 +60,7 @@ PUBLIC_URL=https://notebookgallery.starlight-tree.workers.dev
      --service-account=$SA --max-retries=0 --task-timeout=300 --region=$R --project=$P
    gcloud run jobs execute notebookgallery-account --wait --region=$R --project=$P
 
-   # seed（見本 6 本の取り込み。同じ slug は飛ばす）
+   # seed（見本 7 本の取り込み。同じ slug は飛ばす）
    gcloud run jobs create notebookgallery-seed --image=$REPO/seed:$TAG \
      --set-secrets=DATABASE_URL=notebookgallery-database-url:latest --set-env-vars=DB_MAX_CONNS=2 --memory=1Gi \
      --service-account=$SA --max-retries=0 --task-timeout=900 --region=$R --project=$P

@@ -70,5 +70,17 @@
       "api-key"
     ],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/boston-housing.ipynb"
+  },
+  {
+    "file": "lstm-stock-prediction.ipynb",
+    "slug": "lstm-stock-prediction",
+    "title": "LSTMによる株価予測",
+    "platform": "Learn",
+    "method": "LSTM",
+    "competition_url": "",
+    "allow": [
+      "api-key"
+    ],
+    "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/lstm-stock-prediction.ipynb"
   }
 ]

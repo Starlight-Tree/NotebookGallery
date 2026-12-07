@@ -32,6 +32,10 @@ notebooks:
     source: Learn
     method: Gradient Boosting
     allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
+  - file: lstm-stock-prediction.ipynb
+    source: Learn
+    method: LSTM
+    allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み。MinMaxScaler の表示）
 
   # 足すとき（書かなくても、notebooks/ に入れれば載る）:
   # - file: xxx.ipynb
