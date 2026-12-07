@@ -5,77 +5,77 @@ heading: ノートブック
 repo: Starlight-Tree/NotebookGallery   # 「Colab で開く」のリンクに使う
 branch: main
 # note: 各ノートブックのページに 1 行だけ出す文（今は出していない）
-# tasks: 一覧の見出し（課題の種類）の並び。各ノートブックの task がここに無い種類は、この後ろに出る。task が無いものは最後の「その他」。
-tasks: [分類, 回帰, 時系列, クラスタリング]
+# tasks: 一覧の見出し（課題の種類）の並び。各ノートブックの task がここに無い種類は、この後ろに出る。task が無いものは最後の「Other」。
+tasks: [Classification, Regression, Time Series, Clustering]
 
 notebooks:
   - file: titanic.ipynb
     source: Kaggle
     method: LightGBM, LIME
-    task: 分類
+    task: Classification
     link: https://www.kaggle.com/competitions/titanic
   - file: digit-recognizer.ipynb
     source: Kaggle
     method: Random Forest
-    task: 分類
+    task: Classification
     link: https://www.kaggle.com/competitions/digit-recognizer
     allow: [drive-path]                 # Drive のデータを読むコード
   - file: palmer-penguins.ipynb
     source: Kaggle
     method: Logistic Regression
-    task: 分類
+    task: Classification
     allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する。4 件とも確認済み
   - file: vegetable-price.ipynb
     source: Nishika
     method: SARIMA
-    task: 時系列
+    task: Time Series
     allow: [drive-path]
   - file: automated-machine-learning.ipynb
     source: Learn
     method: Gradient Boosting
-    task: 分類
+    task: Classification
     allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
   - file: boston-housing.ipynb
     source: Learn
     method: Gradient Boosting
-    task: 回帰
+    task: Regression
     allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
   - file: lstm-stock-prediction.ipynb
     source: Learn
     method: LSTM
-    task: 時系列
+    task: Time Series
     allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み。MinMaxScaler の表示）
   - file: grid-search.ipynb
     title: Grid Search and Random Search with SVM
     source: Learn
     method: SVM, Grid Search
-    task: 分類
+    task: Classification
   - file: cifar10-vgg16-transfer-learning.ipynb
     title: CIFAR-10 Classification with VGG16 Transfer Learning
     source: Learn
     method: VGG16
-    task: 分類
+    task: Classification
   - file: l1-l2-regularization.ipynb
     title: L1 and L2 Regularization
     source: Learn
     method: Lasso, Ridge
-    task: 回帰
+    task: Regression
   - file: gcn.ipynb
     title: Graph Convolutional Network on Cora
     source: Learn
     method: GCN
-    task: 分類
+    task: Classification
   - file: kmeans.ipynb
     title: Ellipse Fitting for K-means Clusters
     source: Learn
     method: K-means
-    task: クラスタリング
+    task: Clustering
 
   # 足すとき（書かなくても、notebooks/ に入れれば載る）:
   # - file: xxx.ipynb
   #   title: 題                          # 省略すると、ノートブック先頭の見出し
   #   source: Kaggle
   #   method: LightGBM
-  #   task: 分類                           # 一覧の見出し。tasks: に無い種類を書くと、その後ろに出る
+  #   task: Classification                           # 一覧の見出し。tasks: に無い種類を書くと、その後ろに出る
   #   link: https://www.kaggle.com/competitions/...   # 「コンペのページ」
   #   allow: [email]                     # 公開前の確認で、問題ないと分かっている規則名

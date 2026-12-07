@@ -88,13 +88,13 @@ def load_config(root: Path) -> Config:
     return cfg
 
 
-OTHER = "その他"
+OTHER = "Other"
 
 
 def group_cards(cards: list[dict], order: list[str]) -> list[dict]:
     """カードを課題の種類（task）ごとの組にする。
 
-    並びは、order にある種類が先、そのほかは出てきた順、task が無いものは最後の「その他」。
+    並びは、order にある種類が先、そのほかは出てきた順、task が無いものは最後の「Other」。
     どのカードにも task が無いときは、見出しなしの 1 組にする。
     """
     if not cards:

@@ -210,33 +210,49 @@ def _cards(*tasks):
 
 def test_group_cards_orders_known_then_new_then_other():
     groups = group_cards(
-        _cards("回帰", "", "分類", "自然言語処理", "分類", "音声"), ["分類", "回帰", "時系列"]
+        _cards(
+            "Regression",
+            "",
+            "Classification",
+            "Natural Language Processing",
+            "Classification",
+            "Speech",
+        ),
+        ["Classification", "Regression", "Time Series"],
     )
-    assert [g["name"] for g in groups] == ["分類", "回帰", "自然言語処理", "音声", "その他"]
+    assert [g["name"] for g in groups] == [
+        "Classification",
+        "Regression",
+        "Natural Language Processing",
+        "Speech",
+        "Other",
+    ]
     assert [c["slug"] for c in groups[0]["cards"]] == ["n2", "n4"]  # 種類の中は、元の並び
     assert [c["slug"] for c in groups[-1]["cards"]] == ["n1"]
 
 
 def test_group_cards_without_any_task_is_one_group_without_heading():
-    assert group_cards(_cards("", ""), ["分類"]) == [{"name": "", "cards": _cards("", "")}]
-    assert group_cards([], ["分類"]) == []
+    assert group_cards(_cards("", ""), ["Classification"]) == [
+        {"name": "", "cards": _cards("", "")}
+    ]
+    assert group_cards([], ["Classification"]) == []
 
 
 def test_index_has_a_heading_per_task(tmp_path):
     root = project(
         tmp_path,
         [new_markdown_cell("# A")],
-        yml="tasks: [分類, 回帰]\nnotebooks:\n  - file: demo.ipynb\n    task: 回帰\n",
+        yml="tasks: [Classification, Regression]\nnotebooks:\n  - file: demo.ipynb\n    task: Regression\n",
     )
     other = new_notebook()
     other.cells = [new_markdown_cell("# B")]
     (root / "notebooks" / "other.ipynb").write_text(nbformat.writes(other), "utf-8")
     build(root, root / "dist")
     index = page(root, "index.html")
-    assert '<h2 class="gh">回帰<span>1</span></h2>' in index
-    assert '<h2 class="gh">その他<span>1</span></h2>' in index  # yml に task が無いもの
+    assert '<h2 class="gh">Regression<span>1</span></h2>' in index
+    assert '<h2 class="gh">Other<span>1</span></h2>' in index  # yml に task が無いもの
     assert "<h3>A</h3>" in index and "<h2>A</h2>" not in index  # 見出しの下のカードは 1 段下げる
-    assert index.index("回帰") < index.index("その他")
+    assert index.index("Regression") < index.index("Other")
     plain = project_plain(tmp_path / "plain")
     assert 'class="gh"' not in plain and "<h2>A</h2>" in plain  # task が無ければ、見出しなし
 
