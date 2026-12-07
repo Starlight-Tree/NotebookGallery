@@ -5,7 +5,7 @@
 
 ## 構成
 - `notebooks/` — 出力つきの `.ipynb`（Colab の「GitHub にコピーを保存」で入れてよい）。入れるだけで一覧に載る。
-  同じ名前の `.jpg`（例 `vegetable-price.jpg`。幅 640px 前後・100KB 以下）を置くと、一覧のカードの画像になる（無ければ、最初の出力の図）。アプリ版は seed が取り込む。`vegetable-price.jpg` は FLUX.1-schnell（Apache-2.0）で生成した写真風の画像（2026-12-06。素材の転載ではない）。`titanic.jpg`・`digit-recognizer.jpg`・`palmer-penguins.jpg` は、持ち主の note の記事（タイタニック号の生存予測・手書き数字の識別・ペンギンデータの二項分類）の見出し画像を切り出したもの。`automated-machine-learning.jpg` は、Gemini の画像生成（gemini-3.1-flash-image。2026-12-06）で作った写真風の画像（サーバーの上に決定木が光る）。`grid-search.jpg`・`cifar10-vgg16-transfer-learning.jpg`・`l1-l2-regularization.jpg`・`gcn.jpg`・`kmeans.jpg` は、Vertex AI の gemini-3.1-flash-lite-image（2026-12-07）で作った写真風の画像（各ノートブックの題材を写真にしたもの。21:9 で生成して 768×288 に切り出した。`gcn.jpg` は上下のぼけた帯を切って使う）。
+  同じ名前の `.jpg`（例 `vegetable-price.jpg`。幅 640px 前後・100KB 以下）を置くと、一覧のカードの画像になる（無ければ、最初の出力の図）。アプリ版は seed が取り込む。`vegetable-price.jpg` は FLUX.1-schnell（Apache-2.0）で生成した写真風の画像（2026-12-06。素材の転載ではない）。`titanic.jpg`・`digit-recognizer.jpg`・`palmer-penguins.jpg` は、持ち主の note の記事（タイタニック号の生存予測・手書き数字の識別・ペンギンデータの二項分類）の見出し画像を切り出したもの。`automated-machine-learning.jpg` は、Gemini の画像生成（gemini-3.1-flash-image。2026-12-06）で作った写真風の画像（サーバーの上に決定木が光る）。`grid-search.jpg`・`cifar10-vgg16-transfer-learning.jpg`・`l1-l2-regularization.jpg`・`gcn.jpg`・`kmeans.jpg` は、Vertex AI の gemini-3.1-flash-lite-image（2026-12-07）で作った写真風の画像（各ノートブックの題材を写真にしたもの。21:9 で生成して 768×288 に切り出した）。`gcn.jpg` は、壁に留めた論文のページを、7 色の画びょうのかたまり（色＝Cora の 7 カテゴリ）と糸（引用）でつないだ写真（5 枚目の絵を元に、「汚い」ので糸とピンを減らして整理させた 6 枚目。上下の壁は切った）。朝露のクモの巣・コルクボード・色つきの球・色紙のカードの 4 案は、見送った。
 - `notebooks.yml` — サイト名・`repo`・プラットフォーム・手法・コンペのリンク。無くても載る（名前順で最後）。
 - `gallery/` — ビルド。`build.py`（描画）、`check.py`（公開前の確認）、`templates/`、`static/`。
 - `dist/` — 生成物。Git に入れない。
