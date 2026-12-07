@@ -38,7 +38,7 @@ flowchart LR
 ## データ
 
 - `auth_user` `auth_session` `auth_account` `auth_verification` `auth_jwks`: Better Auth の表（JobNavi と同じく接頭辞 `auth_`。アプリのデータは API だけが触る）。
-- `notebooks`: `id`・`owner_id`・`slug`（一意）・`title`・`platform`・`method`・`competition_url`・`colab_path`（GitHub のパス。あるときだけ「Colab で開く」を出す）・`visibility`（`private` / `public`）・`status`（`uploaded` / `checked` / `rendered`）・`original_key`・`rendered_key`・時刻。
+- `notebooks`: `id`・`owner_id`・`slug`（一意）・`title`・`platform`・`method`・`task`（課題の種類。一覧の見出し。空なら「その他」）・`competition_url`・`colab_path`（GitHub のパス。あるときだけ「Colab で開く」を出す）・`visibility`（`private` / `public`）・`status`（`uploaded` / `checked` / `rendered`）・`original_key`・`rendered_key`・時刻。
 - `notebook_findings`: `notebook_id`・`kind`・`cell_index`・`allowed`。**値は保存しない。**
 - 保存（Storage）: 原本の `.ipynb`、描画した HTML、図の画像。開発は folder、本番は Cloudflare R2。DB にはキーだけを置く。
 

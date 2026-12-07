@@ -266,7 +266,7 @@ func (e *env) add(t *testing.T, owner string, fields map[string]string, opts ...
 	if len(opts) > 0 {
 		o = opts[0]
 	}
-	meta := notebookMeta{Title: fields["title"], Platform: fields["platform"], Method: fields["method"], CompetitionURL: fields["competition_url"], ColabPath: fields["colab_path"]}
+	meta := notebookMeta{Title: fields["title"], Platform: fields["platform"], Method: fields["method"], Task: fields["task"], CompetitionURL: fields["competition_url"], ColabPath: fields["colab_path"]}
 	res, he := e.s.ingest(context.Background(), owner, "my notebook.ipynb", []byte(nbJSON), meta, o)
 	if he != nil {
 		t.Fatalf("取り込み: %d %s", he.status, he.detail)
@@ -323,7 +323,7 @@ func TestIngestAndVisibility(t *testing.T) {
 	}
 
 	// 公開（描画済みのとき、取り込みで指定する）は、誰でも見られる。一覧にも出る
-	pub := e.add(t, userA, map[string]string{"title": "公開した題", "platform": "Nishika"}, ingestOpts{Visibility: "public"})
+	pub := e.add(t, userA, map[string]string{"title": "公開した題", "platform": "Nishika", "task": "時系列"}, ingestOpts{Visibility: "public"})
 	pslug := pub["slug"].(string)
 	if pub["visibility"] != "public" {
 		t.Fatalf("公開で取り込めない: %v", pub)
@@ -336,7 +336,7 @@ func TestIngestAndVisibility(t *testing.T) {
 	list := e.do("GET", "/notebooks", "", "", nil)
 	var items []map[string]any
 	_ = json.Unmarshal(list.body, &items)
-	if len(items) != 1 || items[0]["title"] != "公開した題" || items[0]["platform"] != "Nishika" {
+	if len(items) != 1 || items[0]["title"] != "公開した題" || items[0]["platform"] != "Nishika" || items[0]["task"] != "時系列" {
 		t.Fatalf("公開の一覧: %s", list.body)
 	}
 	// 公開の応答には、検査の結果や持ち主の印を入れない

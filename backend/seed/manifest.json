@@ -5,6 +5,7 @@
     "title": "Titanic - Machine Learning from Disaster",
     "platform": "Kaggle",
     "method": "LightGBM, LIME",
+    "task": "分類",
     "competition_url": "https://www.kaggle.com/competitions/titanic",
     "allow": [],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/titanic.ipynb"
@@ -15,6 +16,7 @@
     "title": "Digit Recognizer",
     "platform": "Kaggle",
     "method": "Random Forest",
+    "task": "分類",
     "competition_url": "https://www.kaggle.com/competitions/digit-recognizer",
     "allow": [
       "drive-path"
@@ -27,6 +29,7 @@
     "title": "Palmer Penguins for binary classification",
     "platform": "Kaggle",
     "method": "Logistic Regression",
+    "task": "分類",
     "competition_url": "",
     "allow": [
       "drive-path",
@@ -40,6 +43,7 @@
     "title": "生鮮野菜の価格予測2024冬",
     "platform": "Nishika",
     "method": "SARIMA",
+    "task": "時系列",
     "competition_url": "",
     "allow": [
       "drive-path"
@@ -52,6 +56,7 @@
     "title": "Automated Machine Learning",
     "platform": "Learn",
     "method": "Gradient Boosting",
+    "task": "分類",
     "competition_url": "",
     "allow": [
       "drive-path",
@@ -65,6 +70,7 @@
     "title": "ボストンの住宅価格予測",
     "platform": "Learn",
     "method": "Gradient Boosting",
+    "task": "回帰",
     "competition_url": "",
     "allow": [
       "api-key"
@@ -77,6 +83,7 @@
     "title": "LSTMによる株価予測",
     "platform": "Learn",
     "method": "LSTM",
+    "task": "時系列",
     "competition_url": "",
     "allow": [
       "api-key"
@@ -89,6 +96,7 @@
     "title": "Grid Search and Random Search with SVM",
     "platform": "Learn",
     "method": "SVM, Grid Search",
+    "task": "分類",
     "competition_url": "",
     "allow": [],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/grid-search.ipynb"
@@ -99,6 +107,7 @@
     "title": "CIFAR-10 Classification with VGG16 Transfer Learning",
     "platform": "Learn",
     "method": "VGG16",
+    "task": "分類",
     "competition_url": "",
     "allow": [],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/cifar10-vgg16-transfer-learning.ipynb"
@@ -109,6 +118,7 @@
     "title": "L1 and L2 Regularization",
     "platform": "Learn",
     "method": "Lasso, Ridge",
+    "task": "回帰",
     "competition_url": "",
     "allow": [],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/l1-l2-regularization.ipynb"
@@ -119,6 +129,7 @@
     "title": "Graph Convolutional Network on Cora",
     "platform": "Learn",
     "method": "GCN",
+    "task": "分類",
     "competition_url": "",
     "allow": [],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/gcn.ipynb"
@@ -129,6 +140,7 @@
     "title": "Ellipse Fitting for K-means Clusters",
     "platform": "Learn",
     "method": "K-means",
+    "task": "クラスタリング",
     "competition_url": "",
     "allow": [],
     "colab_path": "Starlight-Tree/NotebookGallery/blob/main/notebooks/kmeans.ipynb"

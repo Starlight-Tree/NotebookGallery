@@ -35,6 +35,7 @@ const (
 	maxTitleRunes  = 200
 	maxPlatform    = 60
 	maxMethodRunes = 200
+	maxTaskRunes   = 40
 	maxURLBytes    = 500
 )
 
@@ -45,6 +46,7 @@ type notebook struct {
 	Title          string
 	Platform       string
 	Method         string
+	Task           string
 	CompetitionURL string
 	ColabPath      string
 	Visibility     string
@@ -56,11 +58,11 @@ type notebook struct {
 	UpdatedAt      time.Time
 }
 
-const nbColumns = "id, owner_id, slug, title, platform, method, competition_url, colab_path, visibility, status, preview, cells, size_bytes, created_at, updated_at"
+const nbColumns = "id, owner_id, slug, title, platform, method, task, competition_url, colab_path, visibility, status, preview, cells, size_bytes, created_at, updated_at"
 
 func scanNotebook(row pgx.Row) (notebook, error) {
 	var n notebook
-	err := row.Scan(&n.ID, &n.OwnerID, &n.Slug, &n.Title, &n.Platform, &n.Method, &n.CompetitionURL, &n.ColabPath,
+	err := row.Scan(&n.ID, &n.OwnerID, &n.Slug, &n.Title, &n.Platform, &n.Method, &n.Task, &n.CompetitionURL, &n.ColabPath,
 		&n.Visibility, &n.Status, &n.Preview, &n.Cells, &n.SizeBytes, &n.CreatedAt, &n.UpdatedAt)
 	return n, err
 }
@@ -77,6 +79,7 @@ type notebookView struct {
 	Title          string        `json:"title"`
 	Platform       string        `json:"platform"`
 	Method         string        `json:"method"`
+	Task           string        `json:"task"`
 	CompetitionURL string        `json:"competition_url"`
 	ColabPath      string        `json:"colab_path"`
 	Visibility     string        `json:"visibility"`
@@ -92,7 +95,7 @@ type notebookView struct {
 
 func viewOf(n notebook, mine bool) notebookView {
 	return notebookView{
-		Slug: n.Slug, Title: n.Title, Platform: n.Platform, Method: n.Method, CompetitionURL: n.CompetitionURL,
+		Slug: n.Slug, Title: n.Title, Platform: n.Platform, Method: n.Method, Task: n.Task, CompetitionURL: n.CompetitionURL,
 		ColabPath: n.ColabPath, Visibility: n.Visibility, Status: n.Status, Preview: n.Preview, Cells: n.Cells,
 		CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, Mine: mine,
 	}
@@ -104,6 +107,7 @@ type notebookMeta struct {
 	Title          string
 	Platform       string
 	Method         string
+	Task           string
 	CompetitionURL string
 	ColabPath      string
 }
@@ -126,7 +130,7 @@ func validURL(s string) bool {
 // checkMeta は、タイトルなどの項目を検査する。title が空でもよいかは、呼び出し側が決める。
 func checkMeta(m notebookMeta) *httpError {
 	switch {
-	case runes(m.Title) > maxTitleRunes, runes(m.Platform) > maxPlatform, runes(m.Method) > maxMethodRunes:
+	case runes(m.Title) > maxTitleRunes, runes(m.Platform) > maxPlatform, runes(m.Method) > maxMethodRunes, runes(m.Task) > maxTaskRunes:
 		return badRequest()
 	case !validURL(m.CompetitionURL):
 		return badRequest()
@@ -256,9 +260,9 @@ func (s *server) ingest(ctx context.Context, owner, filename string, body []byte
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	n, err := scanNotebook(tx.QueryRow(ctx,
-		`INSERT INTO notebooks (owner_id, slug, title, platform, method, competition_url, colab_path, visibility, status, preview, cells, size_bytes)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+nbColumns,
-		owner, slug, title, meta.Platform, meta.Method, meta.CompetitionURL, meta.ColabPath, visibility, status, preview, rend.Cells, len(body)))
+		`INSERT INTO notebooks (owner_id, slug, title, platform, method, task, competition_url, colab_path, visibility, status, preview, cells, size_bytes)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+nbColumns,
+		owner, slug, title, meta.Platform, meta.Method, meta.Task, meta.CompetitionURL, meta.ColabPath, visibility, status, preview, rend.Cells, len(body)))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return zero, newHTTPError(http.StatusConflict, detailConflict)
@@ -406,7 +410,7 @@ func (s *server) listMine(w http.ResponseWriter, r *http.Request) *httpError {
 	for rows.Next() {
 		var n notebook
 		var open int
-		if err := rows.Scan(&n.ID, &n.OwnerID, &n.Slug, &n.Title, &n.Platform, &n.Method, &n.CompetitionURL, &n.ColabPath,
+		if err := rows.Scan(&n.ID, &n.OwnerID, &n.Slug, &n.Title, &n.Platform, &n.Method, &n.Task, &n.CompetitionURL, &n.ColabPath,
 			&n.Visibility, &n.Status, &n.Preview, &n.Cells, &n.SizeBytes, &n.CreatedAt, &n.UpdatedAt, &open); err != nil {
 			return dbFailure(err)
 		}

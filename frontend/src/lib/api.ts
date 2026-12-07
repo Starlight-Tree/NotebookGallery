@@ -11,6 +11,7 @@ export type Notebook = {
   title: string;
   platform: string;
   method: string;
+  task: string;
   competition_url: string;
   colab_path: string;
   visibility: 'public' | 'private';

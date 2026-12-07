@@ -25,6 +25,7 @@ type seedEntry struct {
 	Title          string   `json:"title"`
 	Platform       string   `json:"platform"`
 	Method         string   `json:"method"`
+	Task           string   `json:"task"`
 	CompetitionURL string   `json:"competition_url"`
 	ColabPath      string   `json:"colab_path"`
 	Allow          []string `json:"allow"`
@@ -88,7 +89,7 @@ func runSeed(args []string) error {
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		meta := notebookMeta{Title: e.Title, Platform: e.Platform, Method: e.Method, CompetitionURL: e.CompetitionURL, ColabPath: e.ColabPath}
+		meta := notebookMeta{Title: e.Title, Platform: e.Platform, Method: e.Method, Task: e.Task, CompetitionURL: e.CompetitionURL, ColabPath: e.ColabPath}
 		if he := checkMeta(meta); he != nil {
 			return fmt.Errorf("%s: 項目が不正です", e.Slug)
 		}
