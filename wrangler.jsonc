@@ -1,7 +1,0 @@
-{
-  // NotebookGallery の公開。dist/ を静的アセットとして配るだけ（先に python -m gallery build）。
-  "name": "notebookgallery",
-  "compatibility_date": "2026-12-01",
-  "workers_dev": true,
-  "assets": { "directory": "./dist" }
-}

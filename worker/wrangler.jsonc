@@ -1,6 +1,5 @@
 {
   // NotebookGallery の旧公開 URL。GitHub Pages へ転送するだけ（src/index.js）。
-  // リポジトリの根の wrangler.jsonc も同じ名前なので、そちらで deploy すると、この転送は上書きされる。
   "name": "notebookgallery",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
