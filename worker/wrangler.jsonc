@@ -1,7 +1,0 @@
-{
-  // NotebookGallery の旧公開 URL。GitHub Pages へ転送するだけ（src/index.js）。
-  "name": "notebookgallery",
-  "main": "src/index.js",
-  "compatibility_date": "2026-12-01",
-  "workers_dev": true
-}

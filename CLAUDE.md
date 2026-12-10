@@ -1,7 +1,7 @@
 # NotebookGallery
 
 コンペや学習課題（Kaggle・Nishika・Learn など）のノートブックを、出力つきで見せるポートフォリオ用の静的サイト。`notebooks/` に出力つきの `.ipynb` を入れて、リポジトリで直に管理する。
-**公開は GitHub Pages（https://starlight-tree.github.io/NotebookGallery/ 。`main` へのプッシュで `.github/workflows/pages.yml` が公開する）。旧 URL（workers.dev）は `worker/` が転送する。ログインのあるアプリ版は、2026-12-10 にユーザーの指示で削除した（要らない。足し戻さない）。**
+**公開は GitHub Pages（https://starlight-tree.github.io/NotebookGallery/ 。`main` へのプッシュで `.github/workflows/pages.yml` が公開する）。ログインのあるアプリ版は、2026-12-10 にユーザーの指示で削除した（要らない。足し戻さない）。**
 
 ## 構成
 - `notebooks/` — 出力つきの `.ipynb`（Colab の「GitHub にコピーを保存」で入れてよい）。入れるだけで一覧に載る。

@@ -60,10 +60,9 @@ flowchart LR
     P["main へプッシュ"] --> A["GitHub Actions<br/>（pytest・gallery build）"]
     A -- "dist/" --> G["GitHub Pages"]
     BR[ブラウザー] --> G
-    O["旧 URL（workers.dev）<br/>Cloudflare Worker"] -- "転送" --> G
 ```
 
-`main` へプッシュするたびに、[pages.yml](.github/workflows/pages.yml) がテスト・ビルド・公開をします。動かすサーバーのコードはありません。旧 URL（`workers.dev`）は、ここへ転送します（[worker/](worker/)）。
+`main` へプッシュするたびに、[pages.yml](.github/workflows/pages.yml) がテスト・ビルド・公開をします。動かすサーバーのコードはありません。
 
 ## ドキュメント
 

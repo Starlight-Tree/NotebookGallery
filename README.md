@@ -60,10 +60,9 @@ flowchart LR
     P["push to main"] --> A["GitHub Actions<br/>(pytest, gallery build)"]
     A -- "dist/" --> G["GitHub Pages"]
     BR[Browser] --> G
-    O["old workers.dev URL<br/>(Cloudflare Worker)"] -- "redirect" --> G
 ```
 
-[pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on every push to `main`, so there is no server code to run. The old `workers.dev` URL redirects to it ([worker/](worker/)).
+[pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on every push to `main`, so there is no server code to run.
 
 ## Documentation
 
