@@ -1,6 +1,13 @@
-# デプロイ（Cloud Run ＋ Prisma Postgres ＋ Cloudflare Worker）
+# デプロイ
 
-アプリ版の公開の手順。BookStore と同じ形です。書き込み系のコマンド（`gcloud`・`wrangler`・Prisma Console）は、1 つずつ内容を確かめてから流します。
+## 今の公開（静的サイト・GitHub Pages。2026-12-10 に切り替え）
+
+- `main` へのプッシュで、`.github/workflows/pages.yml` がテスト・ビルドして公開する（https://starlight-tree.github.io/NotebookGallery/）。リポジトリの Pages の Source は「GitHub Actions」。
+- 旧 URL（https://notebookgallery.starlight-tree.workers.dev）は、`worker/` の Worker が転送する。直したときは `cd worker && npx wrangler deploy`。**リポジトリの根の `wrangler.jsonc` では deploy しない**（同じ名前なので、転送が上書きされる）。
+
+## アプリ版（Cloud Run ＋ Prisma Postgres ＋ Cloudflare Worker。今は公開していない）
+
+以下は、アプリ版を公開していたときの手順の記録。手順 6 の Worker は、今は転送用に置き換えてある。BookStore と同じ形です。書き込み系のコマンド（`gcloud`・`wrangler`・Prisma Console）は、1 つずつ内容を確かめてから流します。
 
 ```
 ブラウザー → Worker `notebookgallery`（転送だけ）→ Cloud Run `notebookgallery`（web :3000 ＋ api :8000）→ Prisma Postgres

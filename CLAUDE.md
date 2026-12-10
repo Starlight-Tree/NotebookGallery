@@ -1,7 +1,7 @@
 # NotebookGallery
 
 コンペや学習課題（Kaggle・Nishika・Learn など）のノートブックを、出力つきで見せるポートフォリオ用の静的サイト。現行は管理画面が無く、`notebooks/` に出力つきの `.ipynb` を入れて、リポジトリで直に管理する。
-**2026-12-05 にユーザーが決定: ログインのあるアプリへ進める（アップロードは無い。ノートブックは持ち主が直に入れる）。完成形と作る順番は [docs/architecture.md](docs/architecture.md) が正。切り替えまでは、現行の静的サイトを公開したまま維持する（`gallery/` は、切り替え後に `renderer/` の部品になる）。**
+**2026-12-10 にユーザーが決定: ログインは要らないので、公開するのは静的サイトで、置き場は GitHub Pages（https://starlight-tree.github.io/NotebookGallery/ 。`main` へのプッシュで `.github/workflows/pages.yml` が公開する）。旧 URL（workers.dev）は `worker/` が転送する。アプリ版（`frontend/`・`backend/`・`renderer/`・`deploy/`。2026-12-05〜10 に公開していた。設計は [docs/architecture.md](docs/architecture.md)）は公開していない。`gallery/` は、静的サイトと `renderer/` が共有する。**
 
 ## 構成
 - `notebooks/` — 出力つきの `.ipynb`（Colab の「GitHub にコピーを保存」で入れてよい）。入れるだけで一覧に載る。
@@ -23,4 +23,4 @@
 - 表示は出力だけ。スコアや順位は載せない。説明・タブ・ボタンは増やさない（最小のまま。公開側のページの話。アプリの管理の画面は別）。例外は、一覧の段を送る左右の矢印だけ（2026-12-07 にユーザーが決定）。
 - 見た目は DocuNavi の配色（`gallery/static/style.css` の変数）。ファビコンは全アプリ共通の `icon.svg`（`cmp` で一致を保つ）。
 - ノートブックのページは、Colab のセルの見た目と構造にそろえる（左に `[n]`、入力と出力を 1 つの枠にまとめる。右上は丸い 2 つのボタン: ダウンロード（`dist/<slug>/` に置いた check 済みの原本）と Colab）。ボタン・タブはこれ以上増やさない。タブ名は `NotebookGallery` で固定。ヘッダーのロゴは `icon.svg`（ファビコンと同じ）。
-- コミットに `Co-Authored-By` の行を付けない。push は毎回、別の承認。
+- コミットに `Co-Authored-By` の行を付けない。push は毎回、別の承認（`main` へのプッシュは、そのまま公開になる）。

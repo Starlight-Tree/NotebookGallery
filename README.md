@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 A small static portfolio site that shows my notebooks from competitions (Kaggle, Nishika) and a course assignment together with their outputs. It is built from executed `.ipynb` files with Python (Jinja2, nbformat, Pygments). Each page follows the look and structure of a Colab notebook and has buttons to open it in Colab and to download it. Only the outputs are shown: no scores, no rankings, and no competition or course data.
 
-**[Live demo](https://notebookgallery.starlight-tree.workers.dev)** (a Cloudflare Worker forwards to Cloud Run; the data is in Prisma Postgres)
+**[Live demo](https://starlight-tree.github.io/NotebookGallery/)** (GitHub Pages)
 
 | List |
 |---|
@@ -53,19 +53,21 @@ flowchart LR
 
 `gallery check` runs before every build. The build also copies each checked notebook into `dist/` for the download button.
 
-### Production (Cloudflare Workers)
+### Production (GitHub Pages)
 
 ```mermaid
 flowchart LR
-    BR[Browser] --> W["Cloudflare Workers<br/>static assets (workers.dev)"]
-    D["dist/"] -- "wrangler deploy" --> W
+    P["push to main"] --> A["GitHub Actions<br/>(pytest, gallery build)"]
+    A -- "dist/" --> G["GitHub Pages"]
+    BR[Browser] --> G
+    O["old workers.dev URL<br/>(Cloudflare Worker)"] -- "redirect" --> G
 ```
 
-[wrangler.jsonc](wrangler.jsonc) serves `dist/` as static assets, so there is no server code to run: build first, then run `npx wrangler deploy`.
+[pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on every push to `main`, so there is no server code to run. The old `workers.dev` URL redirects to it ([worker/](worker/)).
 
-## App version (in development)
+## App version (not published)
 
-The repository also contains a version with login: a Go API, a Python renderer (it shares `gallery/render.py` with the static build), a Next.js screen with Better Auth, and Postgres, run with Docker Compose. It is not deployed yet; the live demo above is still the static site.
+The repository also contains a version with login: a Go API, a Python renderer (it shares `gallery/render.py` with the static build), a Next.js screen with Better Auth, and Postgres, run with Docker Compose. The live demo is the static site; this version runs locally.
 
 - The public pages look the same as the static site. Notebooks are added by the owner (`docker compose run --rm seed`); there is no upload.
 - A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding is shown to no one else.

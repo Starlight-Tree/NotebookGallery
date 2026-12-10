@@ -4,7 +4,7 @@
 
 コンペ（Kaggle・Nishika）や学習課題のノートブックを、出力つきで見せる小さな静的ポートフォリオです。実行済みの `.ipynb` から、Python（Jinja2・nbformat・Pygments）で作ります。各ページは Colab のノートブックの見た目と構造にそろえ、Colab で開くボタンとダウンロードするボタンを付けています。載せるのは出力だけです。スコアも順位もコンペや課題のデータも載せません。
 
-**[Live demo](https://notebookgallery.starlight-tree.workers.dev)**（Cloudflare の Worker が Cloud Run へ転送し、データは Prisma Postgres に入っています）
+**[Live demo](https://starlight-tree.github.io/NotebookGallery/)**（GitHub Pages）
 
 | 一覧 |
 |---|
@@ -53,19 +53,21 @@ flowchart LR
 
 `gallery check` はビルドのたびに先に動きます。ビルドは、確認を通した各ノートブックを、ダウンロードボタン用に `dist/` へも写します。
 
-### 本番（Cloudflare Workers）
+### 本番（GitHub Pages）
 
 ```mermaid
 flowchart LR
-    BR[ブラウザー] --> W["Cloudflare Workers<br/>静的アセット（workers.dev）"]
-    D["dist/"] -- "wrangler deploy" --> W
+    P["main へプッシュ"] --> A["GitHub Actions<br/>（pytest・gallery build）"]
+    A -- "dist/" --> G["GitHub Pages"]
+    BR[ブラウザー] --> G
+    O["旧 URL（workers.dev）<br/>Cloudflare Worker"] -- "転送" --> G
 ```
 
-[wrangler.jsonc](wrangler.jsonc) が `dist/` を静的アセットとして配るので、動かすサーバーのコードはありません。先にビルドして、`npx wrangler deploy` を実行します。
+`main` へプッシュするたびに、[pages.yml](.github/workflows/pages.yml) がテスト・ビルド・公開をします。動かすサーバーのコードはありません。旧 URL（`workers.dev`）は、ここへ転送します（[worker/](worker/)）。
 
-## アプリ版（開発中）
+## アプリ版（公開していない）
 
-このリポジトリには、ログインのある版も入っています。Go の API、Python の renderer（静的サイトと `gallery/render.py` を共有）、Better Auth の Next.js の画面、Postgres を、Docker Compose で動かします。まだ公開していません。上の Live demo は、静的サイトのままです。
+このリポジトリには、ログインのある版も入っています。Go の API、Python の renderer（静的サイトと `gallery/render.py` を共有）、Better Auth の Next.js の画面、Postgres を、Docker Compose で動かします。公開しているのは静的サイトで、この版は手元で動かします。
 
 - 公開のページの見た目は、静的サイトと同じです。ノートブックは持ち主が入れます（`docker compose run --rm seed`）。アップロードはありません。
 - ログインすると、自分のノートブックと、公開前の検査の結果（見つかった種類とセルの番号だけ。値は出しません）を見られます。未許可の検査結果が残っているノートブックは、公開されません。
