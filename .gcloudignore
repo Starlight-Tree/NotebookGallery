@@ -1,4 +1,0 @@
-# gcloud builds submit が送るものの除外。.gitignore に加えて、イメージに要らない作業用のものを送らない。
-#!include:.gitignore
-.claude/
-docs/

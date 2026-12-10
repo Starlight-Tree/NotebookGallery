@@ -1,6 +1,6 @@
 """notebooks/*.ipynb（出力つき）から静的サイトを作る。
 
-描画そのものは render.py（アプリの renderer と共有）。
+描画そのものは render.py。
 """
 
 from __future__ import annotations

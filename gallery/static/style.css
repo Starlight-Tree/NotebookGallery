@@ -206,7 +206,7 @@ h1.page { margin: 0 0 28px; font-size: 26px; line-height: 1.3; }
   .rail.open .clones, .rail.loop.open .nav { display: none; }
 }
 
-/* 切れている題に触れると、全文を出す（触れた瞬間。標準の title は遅い）。gallery/static/list.js・frontend/src/components/TitleTip.tsx */
+/* 切れている題に触れると、全文を出す（触れた瞬間。標準の title は遅い）。gallery/static/list.js */
 .tip {
   position: fixed; z-index: 20; max-width: min(420px, calc(100vw - 16px)); padding: 4px 10px;
   background: var(--text); color: var(--surface); border-radius: 4px; font-size: 12px; line-height: 1.5;

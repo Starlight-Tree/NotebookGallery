@@ -126,12 +126,17 @@ def test_active_html_is_sandboxed_and_plain_html_is_cleaned(tmp_path):
                     )
                 ],
             ),
+            new_code_cell(
+                "c",
+                outputs=[new_output("display_data", data={"text/html": "<b onclick='x()'>t</b>"})],
+            ),
         ],
     )
     build(root, root / "dist")
     html = page(root)
     assert 'sandbox="allow-scripts"' in html and "&lt;script&gt;boom()" in html
     assert "<td>1</td>" in html and "<style>" not in html
+    assert "allow-same-origin" not in html and "onclick" not in html
 
 
 def test_colab_badge_and_hide_tags(tmp_path):
@@ -141,6 +146,10 @@ def test_colab_badge_and_hide_tags(tmp_path):
         "quiet()", outputs=[new_output("stream", name="stdout", text="shown\n")]
     )
     no_input.metadata["tags"] = ["hide-input"]
+    no_output = new_code_cell(
+        "visible_code()", outputs=[new_output("stream", name="stdout", text="dropped\n")]
+    )
+    no_output.metadata["tags"] = ["hide-output"]
     root = project(
         tmp_path,
         [
@@ -149,12 +158,14 @@ def test_colab_badge_and_hide_tags(tmp_path):
             ),
             hidden,
             no_input,
+            no_output,
         ],
     )
     build(root, root / "dist")
     html = page(root)
     assert "colab-badge" not in html and "secret_step" not in html and "quiet()" not in html
     assert "shown" in html
+    assert "visible_code" in html and "dropped" not in html
 
 
 def test_yml_title_links_and_unlisted_notebooks(tmp_path):

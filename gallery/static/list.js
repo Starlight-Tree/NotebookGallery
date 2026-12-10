@@ -47,7 +47,7 @@
   });
 })();
 
-// 切れている題（1 行で「…」になったもの）に触れる・フォーカスすると、全文を、その下（入らなければ上）に出す。frontend/src/lib/tip.ts と同じ置き方。
+// 切れている題（1 行で「…」になったもの）に触れる・フォーカスすると、全文を、その下（入らなければ上）に出す。
 (function () {
   var tip = document.createElement("div");
   tip.className = "tip";

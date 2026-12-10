@@ -65,31 +65,6 @@ flowchart LR
 
 [pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on every push to `main`, so there is no server code to run. The old `workers.dev` URL redirects to it ([worker/](worker/)).
 
-## App version (not published)
-
-The repository also contains a version with login: a Go API, a Python renderer (it shares `gallery/render.py` with the static build), a Next.js screen with Better Auth, and Postgres, run with Docker Compose. The live demo is the static site; this version runs locally.
-
-- The public pages look the same as the static site. Notebooks are added by the owner (`docker compose run --rm seed`); there is no upload.
-- A logged-in user sees their own notebooks and the check results (the kind and the cell number only, never the values). A notebook with an unapproved finding is shown to no one else.
-- Test account (for the demo only; email / password), created by `npm run seed:account`.
-
-  ```text
-  demo@example.com
-  ```
-
-  ```text
-  StarlightDemo2026
-  ```
-
-```bash
-docker compose run --rm migrate                                  # apply the migrations (starts the database)
-docker compose up -d --wait                                      # database, renderer, API and screen (http://localhost:3400)
-docker exec notebookgallery-frontend npm run seed:account        # create the test account
-docker compose run --rm seed                                     # add the twelve notebooks in notebooks/
-```
-
-Design and order of work: [docs/architecture.md](docs/architecture.md) (Japanese).
-
 ## Documentation
 
 The documents are in Japanese.
