@@ -50,6 +50,8 @@ def test_scan_ignores_image_blob_and_honours_allow():
         ("/content/drive/MyDrive/x.csv", "drive-path"),
         ("path /Users/taro/work", "local-path"),
         ("AKIA" + "A" * 16, "aws-key"),
+        ('k="AIza' + "x" * 34 + '-"', "google-api-key"),  # 末尾が記号でも見つける
+        ("AIza" + "x" * 34 + "-more", "google-api-key"),
         ('"displayName": "Taro"', "colab-user"),
         ("-----BEGIN RSA PRIVATE KEY-----", "private-key"),
     ],

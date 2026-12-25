@@ -25,7 +25,7 @@ RULES: dict[str, re.Pattern[str]] = {
         r"/Users/[^/\s\"'\\]+|/home/[a-z_][a-z0-9_-]*/|[A-Za-z]:\\\\Users\\\\"
     ),
     "aws-key": re.compile(_START + r"AKIA[0-9A-Z]{16}" + _END),
-    "google-api-key": re.compile(_START + r"AIza[0-9A-Za-z_-]{35}\b"),
+    "google-api-key": re.compile(_START + r"AIza[0-9A-Za-z_-]{35}"),
     "github-token": re.compile(
         _START + r"(?:gh[pousr]_[A-Za-z0-9]{36,}" + _END + r"|github_pat_[A-Za-z0-9_]{20,})"
     ),
