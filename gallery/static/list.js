@@ -24,7 +24,9 @@
       track.scrollLeft = x;
       requestAnimationFrame(function () { track.style.scrollSnapType = ""; });
     }
-    if (wide.matches) jump(step() * cards.length);
+    function toFirst() { if (wide.matches && !rail.classList.contains("open")) jump(step() * cards.length); }
+    toFirst();
+    wide.addEventListener("change", toFirst); // 狭い幅で開いてから広げると、先頭が押せない写しになるので、合わせ直す
     var timer;
     track.addEventListener("scroll", function () {
       clearTimeout(timer);
@@ -40,7 +42,7 @@
     toggle.addEventListener("click", function () {
       var open = rail.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (!open && wide.matches) jump(step() * cards.length);
+      if (!open) toFirst();
     });
     rail.querySelector(".prev").addEventListener("click", function () { go(-1); });
     rail.querySelector(".next").addEventListener("click", function () { go(1); });
