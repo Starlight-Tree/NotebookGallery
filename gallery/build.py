@@ -179,7 +179,8 @@ def build(root: Path, out: Path) -> list[str]:
         shutil.copyfile(e.path, out / slug / e.path.name)  # ダウンロード用（check 済みの原本）
         preview = assets.first
         cover = e.path.with_suffix(".jpg")  # 同じ名前の .jpg があれば、カードの画像にする
-        if cover.exists():
+        is_cover = cover.exists()
+        if is_cover:
             preview = f"assets/{slug}/cover.jpg"
             (out / "assets" / slug).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(cover, out / preview)
@@ -189,6 +190,7 @@ def build(root: Path, out: Path) -> list[str]:
                 "title": title,
                 "meta": meta,
                 "preview": preview,
+                "is_cover": is_cover,
                 "task": e.task,
             }
         )
