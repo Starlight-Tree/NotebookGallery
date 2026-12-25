@@ -9,7 +9,9 @@ from __future__ import annotations
 import base64
 import html
 import re
+import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import nh3
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -34,6 +36,16 @@ _formatter = HtmlFormatter(nowrap=True)
 
 # 図として取り込む MIME と拡張子（これ以外は、図にしない）
 _IMAGES = (("image/png", "png"), ("image/jpeg", "jpg"), ("image/svg+xml", "svg"))
+
+# 説明のセルに貼り付けた画像。中身の先頭で形式を確かめ、この 4 つだけを、上限の大きさまで書き出す。
+MAX_PASTED = 5 * 1024 * 1024
+_PASTED_TYPES = (
+    (re.compile(rb"\x89PNG\r\n\x1a\n"), "png"),
+    (re.compile(rb"\xff\xd8\xff"), "jpg"),
+    (re.compile(rb"GIF8[79]a"), "gif"),
+    (re.compile(rb"RIFF.{4}WEBP", re.S), "webp"),
+)
+_PASTED = re.compile(r"""(<img\b[^>]*?\ssrc=)(["'])(data:image/|attachment:)(.*?)\2""", re.S)
 
 
 def make_env() -> Environment:
@@ -61,6 +73,7 @@ class Assets:
         self.directory = directory
         self.count = 0
         self.first: str | None = None
+        self.pasted = 0
 
     def save(self, data: str, ext: str) -> str:
         """保存して、<img> の src に入れる相対パスを返す。"""
@@ -75,6 +88,23 @@ class Assets:
         rel = f"assets/{self.slug}/{name}"
         self.first = self.first or rel
         return f"../{rel}"
+
+    def save_pasted(self, data: str) -> str | None:
+        """貼り付けた画像を保存して、相対パスを返す。書き出さない形式・大きさなら None。"""
+        if len(data) * 3 // 4 > MAX_PASTED:
+            return None
+        try:
+            raw = base64.b64decode(data)
+        except ValueError:
+            return None
+        ext = next((ext for head, ext in _PASTED_TYPES if head.match(raw)), None)
+        if ext is None:
+            return None
+        self.pasted += 1
+        name = f"pasted-{self.pasted:02d}.{ext}"
+        self.directory.mkdir(parents=True, exist_ok=True)
+        (self.directory / name).write_bytes(raw)
+        return f"../assets/{self.slug}/{name}"
 
 
 def render_output(out, assets, title: str) -> str:
@@ -113,6 +143,28 @@ def _shift_headings(body: str, shift: int) -> str:
     return _HEADING.sub(lambda m: f"<{m[1]}h{min(max(int(m[2]) + shift, 2), 6)}", body)
 
 
+def _save_pasted(body: str, attachments: dict, assets: Assets) -> str:
+    """説明のセルに貼り付けた画像（data: と attachment:）を書き出し、src をそのパスに替える。"""
+
+    def swap(m: re.Match[str]) -> str:
+        rest = unquote(html.unescape(m[4]))
+        if m[3] == "attachment:":
+            data = next(iter(attachments.get(rest, {}).values()), "")
+        else:
+            data = rest.partition(";base64,")[2]
+        src = assets.save_pasted(data)
+        if src is None:
+            print(
+                f"注意: {assets.slug}: 説明のセルの画像を 1 つ、載せませんでした"
+                f"（載せるのは PNG・JPEG・GIF・WebP で、{MAX_PASTED // 1024 // 1024} MB まで）。",
+                file=sys.stderr,
+            )
+            return m[0]
+        return f"{m[1]}{m[2]}{src}{m[2]}"
+
+    return _PASTED.sub(swap, body)
+
+
 def blocks(nb, assets, title: str | None) -> tuple[list[dict], str | None]:
     """ノートブックの各セルを、描画済みのブロックに変える。2 つ目は、先頭の H1 の文字。"""
     out_blocks: list[dict] = []
@@ -132,7 +184,8 @@ def blocks(nb, assets, title: str | None) -> tuple[list[dict], str | None]:
                     first_h1, src = m[1], src[m.end() :]
             seen_first = True
             if src.strip():
-                out_blocks.append({"kind": "md", "raw": _md.render(src)})
+                raw = _save_pasted(_md.render(src), cell.get("attachments", {}), assets)
+                out_blocks.append({"kind": "md", "raw": raw})
         elif cell.cell_type == "code":
             seen_first = True
             code = "" if "hide-input" in tags else cell.source.strip("\n")

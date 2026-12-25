@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 
 import nbformat
@@ -173,6 +174,41 @@ def test_image_output_is_saved_and_used_as_card_preview(tmp_path):
     assert (root / "dist" / "assets" / "demo" / "01.png").exists()
     assert 'src="../assets/demo/01.png"' in page(root)
     assert 'src="assets/demo/01.png"' in page(root, "index.html")
+
+
+def test_images_pasted_into_markdown_are_saved(tmp_path):
+    cell = new_markdown_cell(
+        f"![貼った図](data:image/png;base64,{PNG})\n\n![添付](attachment:my%20image.png)\n\n"
+        f'<img src="data:image/png;base64,{PNG}" width="300">'
+    )
+    cell["attachments"] = {"my image.png": {"image/png": PNG}}
+    plot = new_code_cell("plot()", outputs=[new_output("display_data", data={"image/png": PNG})])
+    root = project(tmp_path, [cell, plot])
+    build(root, root / "dist")
+    html = page(root)
+    for n in ("01", "02", "03"):
+        saved = root / "dist" / "assets" / "demo" / f"pasted-{n}.png"
+        assert saved.read_bytes() == base64.b64decode(PNG)
+        assert f'src="../assets/demo/pasted-{n}.png"' in html
+    assert 'alt="貼った図"' in html and 'width="300"' in html
+    assert 'src="assets/demo/01.png"' in page(root, "index.html")  # カードは、今までどおり出力の図
+
+
+def test_pasted_images_of_other_types_or_too_large_are_left_out(tmp_path, monkeypatch, capsys):
+    svg = base64.b64encode(b"<svg xmlns='http://www.w3.org/2000/svg'><script/></svg>").decode()
+    big = base64.b64encode(base64.b64decode(PNG) + b"0" * 1000).decode()
+    cells = [
+        new_markdown_cell(f'<img src="data:image/svg+xml;base64,{svg}">'),
+        new_markdown_cell(f"![名前だけ png](data:image/png;base64,{svg})"),
+        new_markdown_cell("![無い](attachment:none.png)"),
+        new_markdown_cell(f"![大きい](data:image/png;base64,{big})"),
+    ]
+    root = project(tmp_path, cells)
+    monkeypatch.setattr("gallery.render.MAX_PASTED", 500)
+    build(root, root / "dist")
+    assert not (root / "dist" / "assets").exists()
+    assert "data:" not in page(root).split("<article")[1]
+    assert capsys.readouterr().err.count("demo: 説明のセルの画像") == 4
 
 
 def test_cover_jpg_next_to_the_notebook_replaces_the_card_preview(tmp_path):
