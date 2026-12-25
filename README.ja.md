@@ -33,7 +33,8 @@ python -m http.server 8000 -d dist      # 確認
 ```
 
 - サイト: <http://127.0.0.1:8000>。
-- ノートブックを足すには、実行済みの `.ipynb` を Colab からダウンロードして `notebooks/` に入れ、`python -m gallery check` を通してからプッシュします。Colab の「GitHub にコピーを保存」は使いません（確認の前に、この公開リポジトリに入るため）。入れると一覧に載ります。`notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類（一覧の見出し）・コンペのリンクを書きます。
+- ノートブックを足すには、実行済みの `.ipynb` を Colab からダウンロードして `notebooks/` に入れ、`python -m gallery check` を通してからプッシュします。入れるだけで一覧に載ります。Colab の「GitHub にコピーを保存」は使いません（確認の前に、この公開リポジトリに入るため）。
+- `notebooks.yml` は任意です。書く項目は、下の「ドキュメント」の表のとおりです。
 - `python scripts/import_script.py notebooks/x.ipynb < 元.py` で、Colab の `.py` を、出力なしのノートブックにします。
 
 テスト: 開発コンテナ（`.devcontainer/`）で、`pytest` と `ruff check . && ruff format --check .` を実行します。
@@ -51,7 +52,7 @@ flowchart LR
     D --> P["http.server :8000"]
 ```
 
-`gallery check` はビルドのたびに先に動きます。ビルドは、確認を通した各ノートブックを、ダウンロードボタン用に `dist/` へも写します。
+ビルドは、確認を通した各ノートブックを、ダウンロードボタン用に `dist/` へも写します。
 
 ### 本番（GitHub Pages）
 
@@ -70,7 +71,8 @@ flowchart LR
 
 | 文書 | 内容 |
 |---|---|
-| [notebooks.yml](notebooks.yml) | サイト名、Colab のリンクに使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類・リンク |
+| [notebooks.yml](notebooks.yml) | サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類（一覧の見出し）・コンペのリンク |
+| [docs/deployment.md](docs/deployment.md) | 公開の設定（GitHub Pages） |
 | [CLAUDE.md](CLAUDE.md) | 開発の決まり（AI エージェント向け） |
 
 ## このリポジトリについて
