@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A small static portfolio site that shows my notebooks from competitions (Kaggle, Nishika) and a course assignment together with their outputs. It is built from executed `.ipynb` files with Python (Jinja2, nbformat, Pygments). Each page follows the look and structure of a Colab notebook and has buttons to open it in Colab and to download it. Only the outputs are shown: no scores, no rankings, and no competition or course data.
+A small static portfolio site that shows my notebooks from competitions (Kaggle, Nishika) and course assignments together with their outputs. It is built from executed `.ipynb` files with Python (Jinja2, nbformat, Pygments). Each page follows the look and structure of a Colab notebook and has buttons to open it in Colab and to download it. Only the outputs are shown: no scores, no rankings, and no competition or course data.
 
 **[Live demo](https://starlight-tree.github.io/NotebookGallery/)** (GitHub Pages)
 
@@ -17,7 +17,7 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 ## Features
 
 - **Notebooks as pages:** every `.ipynb` in `notebooks/` becomes a page with Colab-like cells: the execution count on the left, the code and its outputs in one box, highlighted code, tables, plots and text.
-- **List:** cards with the first figure of each notebook.
+- **List:** one row of cards per task type. A card shows the `.jpg` named after its notebook, or the notebook's first figure when there is none.
 - **Buttons:** open the notebook in Colab, or download the original `.ipynb` (the one that passed the check below).
 - **Header and dark mode:** with a mouse, the header hides until the pointer reaches the top edge. Dark mode follows the OS setting, with a button in the header.
 - **Safe outputs:** HTML outputs are sanitized with nh3; outputs that contain scripts (for example LIME) are shown in a sandboxed iframe. For Colab tables, only the table itself is taken out and shown.
@@ -77,7 +77,7 @@ The documents are in Japanese.
 
 ## About this repository
 
-A personal project published as a portfolio, built in December 2026. The notebooks are my own work for Kaggle and Nishika competitions and for a course assignment. It contains no secrets and no competition or course data. Pattern-based secret checks are not a complete guarantee.
+A personal project published as a portfolio, built in December 2026. The notebooks are my own work for Kaggle and Nishika competitions and for course assignments. It contains no secrets and no competition or course data. Pattern-based secret checks are not a complete guarantee.
 
 ## License
 
