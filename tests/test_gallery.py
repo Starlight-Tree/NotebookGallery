@@ -60,6 +60,18 @@ def test_scan_rules(text, rule):
     assert rule in [r for r, _ in scan(text)]
 
 
+def test_api_key_rule_skips_scikit_learn_css_names_only():
+    css = "label.sk-toggleable__label-arrow:before #sk-container-id-1 .sk-estimator-doc-link-fitted"
+    assert scan(css) == []
+    for body in (
+        "proj-" + "Fake0" * 6,
+        "ant-api03-" + "Fake0" * 6,
+        "fake" * 8,
+        "toggleable" + "Fake0" * 6,
+    ):
+        assert scan(f"{css} k='sk-{body}'") == [("api-key", 1)]
+
+
 # 鍵の形の値は、作り物と分かる文字を、その場でつないで作る（鍵の形の文字列をファイルに書かない）。
 FAKE_KAGGLE = '{"username":"me","key":"' + "0123abcd" * 4 + '"}'
 FAKE_AWS = "AKIA" + "FAKE" * 4

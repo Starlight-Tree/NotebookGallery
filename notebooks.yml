@@ -24,7 +24,7 @@ notebooks:
     source: Kaggle
     method: Logistic Regression
     task: Classification
-    allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する。4 件とも確認済み
+    allow: [drive-path]
   - file: vegetable-price.ipynb
     source: Nishika
     method: SARIMA
@@ -34,17 +34,15 @@ notebooks:
     source: Learn
     method: Gradient Boosting
     task: Classification
-    allow: [drive-path, api-key]        # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
+    allow: [drive-path]
   - file: boston-housing.ipynb
     source: Learn
     method: Gradient Boosting
     task: Regression
-    allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み）
   - file: lstm-stock-prediction.ipynb
     source: Learn
     method: LSTM
     task: Regression
-    allow: [api-key]                    # api-key: scikit-learn の表示（HTML）の CSS 名 sk-… に反応する（確認済み。MinMaxScaler の表示）
   - file: grid-search.ipynb
     title: Grid Search and Random Search with SVM
     source: Learn

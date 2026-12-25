@@ -29,7 +29,11 @@ RULES: dict[str, re.Pattern[str]] = {
     "github-token": re.compile(
         _START + r"(?:gh[pousr]_[A-Za-z0-9]{36,}" + _END + r"|github_pat_[A-Za-z0-9_]{20,})"
     ),
-    "api-key": re.compile(_START + r"sk-[A-Za-z0-9_-]{20,}"),
+    # scikit-learn の表示（HTML）の CSS 名（sk-toggleable__label-arrow など）は除く。
+    "api-key": re.compile(
+        _START + r"sk-(?!(?:container|estimator|toggleable)[a-z_-]*[0-9]{0,3}(?![A-Za-z0-9_-]))"
+        r"[A-Za-z0-9_-]{20,}"
+    ),
     "slack-token": re.compile(_START + r"xox[baprs]-[A-Za-z0-9-]{10,}"),
     "private-key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "kaggle-key": re.compile(r"\"key\"\s*:\s*\"[0-9a-f]{32}\""),
