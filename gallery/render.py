@@ -29,7 +29,12 @@ _SKLEARN = re.compile(r'<div\b[^>]*\bclass="sk-top-container"')
 _COLAB_TABLE = re.compile(r'<table\b[^>]*\bclass="dataframe".*?</table>(?:\s*<p>[^<]*</p>)?', re.S)
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])")
 _H1_LINE = re.compile(r"#[ \t]+(.+?)[ \t]*(?:\n|$)")
-_COLAB_BADGE = "colab-badge.svg"
+# 「Open in Colab」のバッジ。HTML と Markdown の書き方の、それぞれリンクつきとリンクなし。
+_COLAB_BADGE = re.compile(
+    r"<a\b[^>]*>\s*<img\b[^>]*colab-badge\.svg[^>]*>\s*</a>|<img\b[^>]*colab-badge\.svg[^>]*>"
+    r"|\[!\[[^]]*\]\([^)]*colab-badge\.svg[^)]*\)\]\([^)]*\)|!\[[^]]*\]\([^)]*colab-badge\.svg[^)]*\)"
+)
+_TAG = re.compile(r"<(?!img\b)[^>]*>")
 
 _md = MarkdownIt("commonmark", {"html": True}).enable("table")
 _formatter = HtmlFormatter(nowrap=True)
@@ -176,8 +181,10 @@ def blocks(nb, assets, title: str | None) -> tuple[list[dict], str | None]:
             continue
         if cell.cell_type == "markdown":
             src = cell.source
-            if _COLAB_BADGE in src:  # 「Open in Colab」のバッジだけのセル
-                continue
+            if _COLAB_BADGE.search(src):
+                src = _COLAB_BADGE.sub("", src).strip()
+                if not _TAG.sub("", src).strip():  # バッジだけのセル
+                    continue
             if not seen_first:
                 m = _H1_LINE.match(src)
                 if m and title in (None, m[1]):

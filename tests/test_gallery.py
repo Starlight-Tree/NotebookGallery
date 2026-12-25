@@ -324,6 +324,31 @@ def test_colab_badge_and_hide_tags(tmp_path):
     assert "visible_code" in html and "dropped" not in html
 
 
+BADGE = "https://colab.research.google.com/assets/colab-badge.svg"
+BADGE_MD = f"[![Open In Colab]({BADGE})](https://colab.research.google.com/github/a/b.ipynb)"
+BADGE_HTML = f'<a href="https://x" target="_parent"><img src="{BADGE}" alt="Open In Colab"/></a>'
+
+
+@pytest.mark.parametrize(
+    "cells",
+    [
+        [f"# 題 {BADGE_MD}\n\n説明の文"],
+        [f"{BADGE_HTML}\n\n# 題\n\n説明の文"],
+        [
+            f'<div align="center">{BADGE_HTML}</div>',
+            "# 題\n\n説明の文",
+        ],  # バッジだけのセルは、丸ごと除く
+    ],
+)
+def test_only_the_colab_badge_is_removed_from_a_cell(tmp_path, cells):
+    root = project(tmp_path, [new_markdown_cell(c) for c in cells])
+    build(root, root / "dist")
+    html = page(root)
+    assert '<h1 class="page">題</h1>' in html and "<p>説明の文</p>" in html
+    assert "colab-badge" not in html and html.count('<div class="md">') == 1
+    assert "<h2>題</h2>" in page(root, "index.html")
+
+
 def test_yml_title_links_and_unlisted_notebooks(tmp_path):
     root = project(
         tmp_path,
