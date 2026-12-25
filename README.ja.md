@@ -33,7 +33,7 @@ python -m http.server 8000 -d dist      # 確認
 ```
 
 - サイト: <http://127.0.0.1:8000>。
-- ノートブックを足すには、実行済みの `.ipynb` を `notebooks/` に入れます（Colab の「GitHub にコピーを保存」で入れられます）。一覧に載ります。`notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類（一覧の見出し）・コンペのリンクを書きます。
+- ノートブックを足すには、実行済みの `.ipynb` を Colab からダウンロードして `notebooks/` に入れ、`python -m gallery check` を通してからプッシュします。Colab の「GitHub にコピーを保存」は使いません（確認の前に、この公開リポジトリに入るため）。入れると一覧に載ります。`notebooks.yml` は任意です。サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類（一覧の見出し）・コンペのリンクを書きます。
 - `python scripts/import_script.py notebooks/x.ipynb < 元.py` で、Colab の `.py` を、出力なしのノートブックにします。
 
 テスト: 開発コンテナ（`.devcontainer/`）で、`pytest` と `ruff check . && ruff format --check .` を実行します。

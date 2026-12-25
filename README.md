@@ -33,7 +33,7 @@ python -m http.server 8000 -d dist      # preview
 ```
 
 - Site: <http://127.0.0.1:8000>.
-- To add a notebook, put the executed `.ipynb` into `notebooks/` (in Colab, "Save a copy in GitHub" does it). It appears in the list. `notebooks.yml` is optional: site title, the repository used for the "Open in Colab" link, and the platform, method, task type (the list's section headings) and competition link of each notebook.
+- To add a notebook, download the executed `.ipynb` from Colab, put it into `notebooks/`, and run `python -m gallery check` before you push. Do not use "Save a copy in GitHub" in Colab: it commits to this public repository before the check runs. The notebook then appears in the list. `notebooks.yml` is optional: site title, the repository used for the "Open in Colab" link, and the platform, method, task type (the list's section headings) and competition link of each notebook.
 - `python scripts/import_script.py notebooks/x.ipynb < source.py` turns a Colab `.py` export into a notebook without outputs.
 
 Tests: in the dev container (`.devcontainer/`), run `pytest` and `ruff check . && ruff format --check .`.
