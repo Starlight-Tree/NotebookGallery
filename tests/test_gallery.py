@@ -243,6 +243,22 @@ def test_scikit_learn_model_is_shown_as_text(tmp_path):
     assert out.count("PCA") == 1 and "rerun" not in out
 
 
+def test_colab_table_is_taken_out_of_its_script_and_cleaned(tmp_path):
+    out = html_output(
+        tmp_path,
+        text_html=(
+            '<div id="df-1" class="colab-df-container"><div><style scoped>p{}</style>'
+            '<table border="1" class="dataframe"><tr><td onclick="x()">7</td></tr></table>'
+            "<p>3 rows × 200 columns</p></div>"
+            '<div class="colab-df-buttons"><button>Convert</button><script>boom()</script></div></div>'
+        ),
+    )
+    assert "<td>7</td>" in out and "3 rows × 200 columns" in out
+    assert (
+        "iframe" not in out and "boom" not in out and "onclick" not in out and "Convert" not in out
+    )
+
+
 def test_colab_badge_and_hide_tags(tmp_path):
     hidden = new_code_cell("secret_step()")
     hidden.metadata["tags"] = ["hide-cell"]

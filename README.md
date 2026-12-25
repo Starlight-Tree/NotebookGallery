@@ -20,7 +20,7 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 - **List:** cards with the first figure of each notebook.
 - **Buttons:** open the notebook in Colab, or download the original `.ipynb` (the one that passed the check below).
 - **Header and dark mode:** with a mouse, the header hides until the pointer reaches the top edge. Dark mode follows the OS setting, with a button in the header.
-- **Safe outputs:** HTML outputs are sanitized with nh3; outputs that contain scripts (for example LIME) are shown in a sandboxed iframe.
+- **Safe outputs:** HTML outputs are sanitized with nh3; outputs that contain scripts (for example LIME) are shown in a sandboxed iframe. For Colab tables, only the table itself is taken out and shown.
 - **Cell tags:** `hide-cell`, `hide-input` and `hide-output` hide a cell, its code or its output.
 - **Check before publishing:** `python -m gallery check` runs before every build and stops it when a notebook contains an email address, a Drive path, a key or Colab user details. A false positive is allowed per notebook with `allow:` in `notebooks.yml`.
 - **No competition or course data:** CSV files are not included or redistributed (`.gitignore` excludes them); a competition notebook links to its competition page instead.

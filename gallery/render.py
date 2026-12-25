@@ -24,6 +24,7 @@ PKG = Path(__file__).resolve().parent
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _ACTIVE_HTML = re.compile(r"<\s*(?:script|iframe|object|embed)\b", re.I)
 _SKLEARN = re.compile(r'<div\b[^>]*\bclass="sk-top-container"')
+_COLAB_TABLE = re.compile(r'<table\b[^>]*\bclass="dataframe".*?</table>(?:\s*<p>[^<]*</p>)?', re.S)
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])")
 _H1_LINE = re.compile(r"#[ \t]+(.+?)[ \t]*(?:\n|$)")
 _COLAB_BADGE = "colab-badge.svg"
@@ -92,6 +93,9 @@ def render_output(out, assets, title: str) -> str:
     if "text/plain" in data and _SKLEARN.search(body):
         # scikit-learn のモデルの HTML は、無害化でスタイルが消えると、隠れている案内文まで出る。
         return _pre(data["text/plain"])
+    if 'class="colab-df-container"' in body and (tables := _COLAB_TABLE.findall(body)):
+        # Colab の表には変換ボタンのスクリプトが付く。表（と行数・列数の 1 行）だけを取り出す。
+        body = "".join(tables)
     if "text/html" in data:
         if _ACTIVE_HTML.search(body):
             # 動くスクリプトを含む出力（LIME など）は、親のページから切り離して表示する。
