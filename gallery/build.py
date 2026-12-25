@@ -14,7 +14,7 @@ from urllib.parse import quote
 import nbformat
 import yaml
 
-from .check import scan
+from .check import scan_notebook
 from .render import PKG, Assets, blocks, make_env
 
 
@@ -112,11 +112,11 @@ def group_cards(cards: list[dict], order: list[str]) -> list[dict]:
 
 
 def check(cfg: Config) -> list[str]:
-    """全ノートブックを調べ、見つかった問題を「ファイル:行: 規則」で返す。"""
+    """全ノートブックを調べ、見つかった問題を「ファイル:場所: 規則」で返す。"""
     problems = []
     for e in cfg.entries:
         text = e.path.read_text("utf-8")
-        problems += [f"{e.path.name}:{ln}: {rule}" for rule, ln in scan(text, e.allow)]
+        problems += [f"{e.path.name}:{at}: {rule}" for rule, at in scan_notebook(text, e.allow)]
     return problems
 
 

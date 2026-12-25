@@ -5,7 +5,7 @@ import pytest
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
 
 from gallery.build import CheckFailed, build, group_cards
-from gallery.check import scan
+from gallery.check import scan, scan_notebook
 
 PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
@@ -56,6 +56,70 @@ def test_scan_ignores_image_blob_and_honours_allow():
 )
 def test_scan_rules(text, rule):
     assert rule in [r for r, _ in scan(text)]
+
+
+# 鍵の形の値は、作り物と分かる文字を、その場でつないで作る（鍵の形の文字列をファイルに書かない）。
+FAKE_KAGGLE = '{"username":"me","key":"' + "0123abcd" * 4 + '"}'
+FAKE_AWS = "AKIA" + "FAKE" * 4
+
+
+@pytest.mark.parametrize(
+    "cell, rule",
+    [
+        (new_code_cell(f"!echo '{FAKE_KAGGLE}' > ~/.kaggle/kaggle.json"), "kaggle-key"),
+        (new_code_cell(f"if x:\n\tkey = 1\n\t{FAKE_AWS}"), "aws-key"),
+        (new_markdown_cell(f"キーは{FAKE_AWS}です"), "aws-key"),
+        (
+            new_code_cell(
+                "files.upload()",
+                outputs=[
+                    new_output(
+                        "execute_result",
+                        data={"text/plain": f"{{'kaggle.json': b'{FAKE_KAGGLE}'}}"},
+                    )
+                ],
+            ),
+            "kaggle-key",
+        ),
+        (
+            new_code_cell(
+                "f()",
+                outputs=[
+                    new_output(
+                        "error",
+                        ename="E",
+                        evalue="",
+                        traceback=[
+                            "-----",
+                            f'k = \x1b[33m"\x1b[39m\x1b[33m{FAKE_AWS}\x1b[39m\x1b[33m"',
+                        ],
+                    )
+                ],
+            ),
+            "aws-key",
+        ),
+    ],
+)
+def test_check_reads_cells_as_shown_not_as_escaped_json(cell, rule):
+    nb = new_notebook()
+    nb.cells = [new_markdown_cell("# ok"), cell]
+    found = scan_notebook(nbformat.writes(nb))
+    assert (rule, "セル 2") in found
+    assert scan_notebook(nbformat.writes(nb), allow=[rule]) == []
+
+
+def test_check_still_finds_what_only_the_raw_file_shows():
+    nb = new_notebook()
+    cell = new_code_cell("1")
+    cell.metadata["executionInfo"] = {"user": {"displayName": "Taro"}}
+    nb.cells = [cell]
+    text = nbformat.writes(nb)
+    line = next(i for i, x in enumerate(text.splitlines(), 1) if "displayName" in x)
+    assert scan_notebook(text) == [("colab-user", line)]
+
+
+def test_check_reports_a_file_it_cannot_read():
+    assert [r for r, _ in scan_notebook("{")] == ["invalid-json"]
 
 
 # ---- build ----
