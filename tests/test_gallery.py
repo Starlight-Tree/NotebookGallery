@@ -221,6 +221,28 @@ def test_active_html_is_sandboxed_and_plain_html_is_cleaned(tmp_path):
     assert "allow-same-origin" not in html and "onclick" not in html
 
 
+def html_output(tmp_path: Path, **data) -> str:
+    """HTML の出力 1 つのノートブックをビルドして、そのセルの出力の HTML を返す。"""
+    outputs = [new_output("display_data", data={k.replace("_", "/"): v for k, v in data.items()})]
+    root = project(tmp_path, [new_code_cell("x", outputs=outputs)])
+    build(root, root / "dist")
+    return page(root).split('<div class="outs">')[1].split("</article>")[0]
+
+
+def test_scikit_learn_model_is_shown_as_text(tmp_path):
+    out = html_output(
+        tmp_path,
+        text_html=(
+            '<style>#sk-container-id-1 {}</style><div id="sk-container-id-1" class="sk-top-container">'
+            '<div class="sk-text-repr-fallback"><pre>PCA()</pre><b>In a Jupyter environment, please rerun</b></div>'
+            '<div class="sk-container" hidden><label>PCA</label><pre>PCA()</pre></div></div>'
+        ),
+        text_plain="PCA()",
+    )
+    assert '<pre class="out">PCA()</pre>' in out
+    assert out.count("PCA") == 1 and "rerun" not in out
+
+
 def test_colab_badge_and_hide_tags(tmp_path):
     hidden = new_code_cell("secret_step()")
     hidden.metadata["tags"] = ["hide-cell"]

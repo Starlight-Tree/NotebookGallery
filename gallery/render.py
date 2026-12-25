@@ -23,6 +23,7 @@ PKG = Path(__file__).resolve().parent
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _ACTIVE_HTML = re.compile(r"<\s*(?:script|iframe|object|embed)\b", re.I)
+_SKLEARN = re.compile(r'<div\b[^>]*\bclass="sk-top-container"')
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])")
 _H1_LINE = re.compile(r"#[ \t]+(.+?)[ \t]*(?:\n|$)")
 _COLAB_BADGE = "colab-badge.svg"
@@ -87,8 +88,11 @@ def render_output(out, assets, title: str) -> str:
             src = assets.save(data[mime], ext)
             alt = html.escape(f"{title} の出力 {assets.count}")
             return f'<img class="fig" src="{html.escape(src)}" alt="{alt}" loading="lazy">'
+    body = data.get("text/html", "")
+    if "text/plain" in data and _SKLEARN.search(body):
+        # scikit-learn のモデルの HTML は、無害化でスタイルが消えると、隠れている案内文まで出る。
+        return _pre(data["text/plain"])
     if "text/html" in data:
-        body = data["text/html"]
         if _ACTIVE_HTML.search(body):
             # 動くスクリプトを含む出力（LIME など）は、親のページから切り離して表示する。
             return (
