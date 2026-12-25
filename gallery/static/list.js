@@ -1,5 +1,5 @@
 // 一覧の動き。(1) 「4 枚以上の段」を、矢印か横スワイプで無限に回す。見出しを押すと、その種類の全カードを全展開する（もう一度押すと戻る）。(2) 切れている題に触れると、全文を出す。
-// 前後に同じカードの写し（inert）を置き、端に着いたら、同じ見た目の位置へ黙って戻す。幅 900px 未満は、CSS が折り返しのグリッドにする。
+// 前後に同じカードの写し（マウスでは押せる。キーボードと読み上げからは除く）を置き、端に着いたら、同じ見た目の位置へ黙って戻す。幅 900px 未満は、CSS が折り返しのグリッドにする。
 (function () {
   var wide = window.matchMedia("(min-width: 900px)");
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -9,9 +9,8 @@
     function copies() {
       var box = document.createElement("div");
       box.className = "clones";
-      box.setAttribute("inert", "");
       box.setAttribute("aria-hidden", "true");
-      cards.forEach(function (c) { box.appendChild(c.cloneNode(true)); });
+      cards.forEach(function (c) { box.appendChild(c.cloneNode(true)).setAttribute("tabindex", "-1"); });
       return box;
     }
     track.insertBefore(copies(), track.firstChild);
@@ -26,7 +25,7 @@
     }
     function toFirst() { if (wide.matches && !rail.classList.contains("open")) jump(step() * cards.length); }
     toFirst();
-    wide.addEventListener("change", toFirst); // 狭い幅で開いてから広げると、先頭が押せない写しになるので、合わせ直す
+    wide.addEventListener("change", toFirst); // 狭い幅で開いてから広げると、左端（写しの先頭）から始まり「前へ」で動かないので、合わせ直す
     var timer;
     track.addEventListener("scroll", function () {
       clearTimeout(timer);
