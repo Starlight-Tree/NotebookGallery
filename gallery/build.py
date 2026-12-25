@@ -120,6 +120,13 @@ def check(cfg: Config) -> list[str]:
     return problems
 
 
+def ensure_clean(cfg: Config) -> None:
+    """全ノートブックを調べ、問題があれば CheckFailed。"""
+    problems = check(cfg)
+    if problems:
+        raise CheckFailed(problems)
+
+
 def _slug(stem: str, taken: set[str], index: int) -> str:
     base = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or f"notebook-{index}"
     slug, n = base, 2
@@ -135,9 +142,7 @@ def build(root: Path, out: Path) -> list[str]:
     if root not in out.parents:
         raise ValueError(f"出力先はリポジトリの中の下位フォルダにしてください: {out}")
     cfg = load_config(root)
-    problems = check(cfg)
-    if problems:
-        raise CheckFailed(problems)
+    ensure_clean(cfg)
 
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

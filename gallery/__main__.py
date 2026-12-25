@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .build import CheckFailed, build, check, load_config
+from .build import CheckFailed, build, ensure_clean, load_config
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,9 +20,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.cmd == "check":
-            problems = check(load_config(root))
-            if problems:
-                raise CheckFailed(problems)
+            ensure_clean(load_config(root))
             print("OK: 問題は見つかりませんでした。")
         else:
             slugs = build(root, root / args.out)
