@@ -136,16 +136,27 @@ def _slug(stem: str, taken: set[str], index: int) -> str:
     return slug
 
 
+_MARK = ".gallery-build"  # dist 以外の出力先に置く、このツールが作ったフォルダの印
+
+
 def build(root: Path, out: Path) -> list[str]:
-    """サイトを out に作り、作ったページの slug を返す。問題があれば CheckFailed。"""
+    """サイトを out に作り、作ったページの slug を返す。問題があれば CheckFailed。
+
+    out は作り直す（中身を消す）。消すのは、dist か、このツールが作った印のあるフォルダだけ。
+    """
     root, out = root.resolve(), out.resolve()
     if root not in out.parents:
         raise ValueError(f"出力先はリポジトリの中の下位フォルダにしてください: {out}")
+    is_dist = out == root / "dist"
+    if out.exists() and not is_dist and not (out / _MARK).is_file():
+        raise ValueError(f"このツールが作ったフォルダではないので、消さないで止めました: {out}")
     cfg = load_config(root)
     ensure_clean(cfg)
 
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
+    if not is_dist:
+        (out / _MARK).touch()
     shutil.copytree(PKG / "static", out, dirs_exist_ok=True)
 
     env = make_env()

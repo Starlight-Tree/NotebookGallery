@@ -289,6 +289,28 @@ def test_output_directory_must_be_inside_the_repo(tmp_path):
         build(root, tmp_path / "elsewhere")
 
 
+def test_build_deletes_only_dist_or_a_folder_it_made(tmp_path):
+    root = project(tmp_path, [new_markdown_cell("x")])
+    before = (root / "notebooks" / "demo.ipynb").read_bytes()
+    for name in ("notebooks", "mine"):
+        (root / name).mkdir(exist_ok=True)
+        (root / name / "keep.txt").write_text("keep", "utf-8")
+        with pytest.raises(ValueError, match="消さない"):
+            build(root, root / name)
+        assert (root / name / "keep.txt").exists()
+    assert (root / "notebooks" / "demo.ipynb").read_bytes() == before
+
+    (root / "dist").mkdir()  # dist は、印が無くても作り直す
+    (root / "dist" / "old.html").write_text("old", "utf-8")
+    build(root, root / "dist")
+    assert not (root / "dist" / "old.html").exists()
+
+    build(root, root / "preview")  # 自分で作ったフォルダは、2 回目も作り直せる
+    (root / "preview" / "old.html").write_text("old", "utf-8")
+    build(root, root / "preview")
+    assert not (root / "preview" / "old.html").exists()
+
+
 # ---- 一覧の見出し（task） ----
 
 
