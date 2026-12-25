@@ -10,11 +10,15 @@ from gallery.check import scan
 PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
 
-def project(tmp_path: Path, cells, yml: str = "") -> Path:
+def write_notebook(root: Path, name: str, cells) -> None:
     nb = new_notebook()
     nb.cells = cells
+    (root / "notebooks" / name).write_text(nbformat.writes(nb), "utf-8")
+
+
+def project(tmp_path: Path, cells, yml: str = "") -> Path:
     (tmp_path / "notebooks").mkdir()
-    (tmp_path / "notebooks" / "demo.ipynb").write_text(nbformat.writes(nb), "utf-8")
+    write_notebook(tmp_path, "demo.ipynb", cells)
     if yml:
         (tmp_path / "notebooks.yml").write_text(yml, "utf-8")
     return tmp_path
@@ -177,9 +181,7 @@ def test_yml_title_links_and_unlisted_notebooks(tmp_path):
             "    source: Kaggle\n    method: LightGBM\n    link: https://example.com/c\n"
         ),
     )
-    other = new_notebook()
-    other.cells = [new_markdown_cell("# Other")]
-    (root / "notebooks" / "other.ipynb").write_text(nbformat.writes(other), "utf-8")
+    write_notebook(root, "other.ipynb", [new_markdown_cell("# Other")])
     assert build(root, root / "dist") == ["demo", "other"]
     html = page(root)
     assert "From yml" in html and "Kaggle · LightGBM" in html
@@ -255,9 +257,7 @@ def test_index_has_a_heading_per_task(tmp_path):
         [new_markdown_cell("# A")],
         yml="tasks: [Classification, Regression]\nnotebooks:\n  - file: demo.ipynb\n    task: Regression\n",
     )
-    other = new_notebook()
-    other.cells = [new_markdown_cell("# B")]
-    (root / "notebooks" / "other.ipynb").write_text(nbformat.writes(other), "utf-8")
+    write_notebook(root, "other.ipynb", [new_markdown_cell("# B")])
     build(root, root / "dist")
     index = page(root, "index.html")
     assert '<h2 class="gh">Regression<span>1</span></h2>' in index
@@ -278,9 +278,7 @@ def project_plain(path: Path) -> str:
 def _notebooks(root: Path, n: int, task: str) -> None:
     yml = f"tasks: [{task}]\nnotebooks:\n"
     for i in range(n):
-        nb = new_notebook()
-        nb.cells = [new_markdown_cell(f"# N{i}")]
-        (root / "notebooks" / f"n{i}.ipynb").write_text(nbformat.writes(nb), "utf-8")
+        write_notebook(root, f"n{i}.ipynb", [new_markdown_cell(f"# N{i}")])
         yml += f"  - file: n{i}.ipynb\n    task: {task}\n"
     (root / "notebooks.yml").write_text(yml, "utf-8")
 
