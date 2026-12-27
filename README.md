@@ -19,11 +19,18 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 - **Notebooks as pages:** every `.ipynb` in `notebooks/` becomes a page with Colab-like cells: the execution count on the left, the code and its outputs in one box, highlighted code, tables, plots and text.
 - **List:** one row of cards per task type. A card shows the `.jpg` named after its notebook, or the notebook's first figure when there is none.
 - **Buttons:** open the notebook in Colab, or download the original `.ipynb` (the one that passed the check below).
-- **Header and dark mode:** with a mouse, the header hides until the pointer reaches the top edge. Dark mode follows the OS setting, with a button in the header.
 - **Safe outputs:** HTML outputs are sanitized with nh3; outputs that contain scripts (for example LIME) are shown in a sandboxed iframe. For Colab tables, only the table itself is taken out and shown.
 - **Cell tags:** `hide-cell`, `hide-input` and `hide-output` hide a cell, its code or its output.
 - **Check before publishing:** `python -m gallery check` runs before every build and stops it when a notebook contains an email address, a Drive path, a key or Colab user details. A false positive is allowed per notebook with `allow:` in `notebooks.yml`.
 - **No competition or course data:** CSV files are not included or redistributed (`.gitignore` excludes them); a competition notebook links to its competition page instead.
+
+## Development approach
+
+**AI-assisted development under written rules, with a check that runs before anything is published.**
+
+- **Rules for the AI:** [CLAUDE.md](CLAUDE.md) says what must never be added (competition or course data, scores) and that every push needs approval, because a push publishes the site.
+- **Check before publishing:** `python -m gallery check` stops the build when a notebook contains an email address, a Drive path, a key or Colab user details.
+- **Verification:** `pytest` and `ruff` in the dev container; GitHub Actions runs the tests and the build on every push.
 
 ## Quick start
 
@@ -32,27 +39,27 @@ python -m gallery build                 # check, then build into dist/
 python -m http.server 8000 -d dist      # preview
 ```
 
-- Site: <http://127.0.0.1:8000>.
-- To add a notebook, download the executed `.ipynb` from Colab, put it into `notebooks/`, and run `python -m gallery check` before you push. It then appears in the list. Do not use "Save a copy in GitHub" in Colab: it commits to this public repository before the check runs.
-- `notebooks.yml` is optional; its fields are listed under Documentation below.
-- `python scripts/import_script.py notebooks/x.ipynb < source.py` turns a Colab `.py` export into a notebook without outputs.
+Open <http://127.0.0.1:8000>.
 
-Tests: in the dev container (`.devcontainer/`), run `pytest` and `ruff check . && ruff format --check .`.
+To add a notebook, download the executed `.ipynb` from Colab, put it into `notebooks/`, and run `python -m gallery check` before you push. Do not use "Save a copy in GitHub" in Colab: it commits to this public repository before the check runs.
+
+## How it works
+
+```mermaid
+flowchart LR
+    N["notebooks/*.ipynb<br/>(with outputs)"] --> K["gallery check<br/>(keys, emails,<br/>Drive paths)"]
+    K --> B["gallery build<br/>(Jinja2, nbformat,<br/>Pygments, nh3)"]
+    Y["notebooks.yml"] --> B
+    B --> D["dist/<br/>(static HTML,<br/>figures, .ipynb)"]
+```
+
+Every build starts with the check and stops if it finds something that must not be published. The build then turns each notebook into a page and copies the checked `.ipynb` into `dist/` for the download button.
 
 ## Architecture
 
 ### Local
 
-```mermaid
-flowchart LR
-    N["notebooks/*.ipynb<br/>(with outputs)"] --> K["gallery check<br/>(secrets, emails, Drive paths)"]
-    K --> B["gallery build<br/>(Jinja2, nbformat, Pygments, nh3)"]
-    Y["notebooks.yml"] --> B
-    B --> D["dist/<br/>(static HTML, figures, .ipynb)"]
-    D --> P["http.server :8000"]
-```
-
-The build also copies each checked notebook into `dist/` for the download button.
+`python -m gallery build` writes `dist/`, and `python -m http.server` serves it. There is no server code.
 
 ### Production (GitHub Pages)
 
@@ -63,17 +70,24 @@ flowchart LR
     BR[Browser] --> G
 ```
 
-[pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on every push to `main`, so there is no server code to run.
+[pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on every push to `main`.
 
 ## Documentation
 
 The documents are in Japanese.
 
+### Start here
+
 | Document | Contents |
 |---|---|
-| [notebooks.yml](notebooks.yml) | Site title, the repository used for the "Open in Colab" link, and the platform, method, task type (the list's section headings) and competition link of each notebook |
+| [notebooks.yml](notebooks.yml) | Site title, the repository used for the "Open in Colab" link, and the platform, method, task type and competition link of each notebook |
+
+### Design
+
+| Document | Contents |
+|---|---|
 | [docs/deployment.md](docs/deployment.md) | Publishing setup (GitHub Pages) |
-| [CLAUDE.md](CLAUDE.md) | Development conventions (for AI agents) |
+| [CLAUDE.md](CLAUDE.md) | Rules for AI coding agents |
 
 ## About this repository
 

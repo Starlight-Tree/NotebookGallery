@@ -19,11 +19,18 @@
 - **ノートブックがそのままページに:** `notebooks/` の `.ipynb` が、Colab のセルのようなページになります。左に実行番号、入力と出力を 1 つの枠にまとめ、色つきのコード・表・グラフ・文字の出力を出します。
 - **一覧:** 課題の種類ごとの段に、画像つきのカードが並びます。画像は、ノートブックと同じ名前の `.jpg` で、無ければ最初の出力の図です。
 - **ボタン:** Colab で開く、または元の `.ipynb`（下の確認を通したもの）をダウンロードします。
-- **ヘッダーとダークモード:** マウスのある環境では、ヘッダーは上端にポインターが来るまで隠れます。ダークモードは OS の設定に従い、ヘッダーにボタンがあります。
 - **安全な出力:** HTML の出力は nh3 で無害化し、スクリプトを含む出力（LIME など）は、切り離した iframe に表示します。Colab の表は、表の部分だけを取り出して表示します。
 - **セルのタグ:** `hide-cell`・`hide-input`・`hide-output` で、セル・コード・出力を隠せます。
 - **公開前の確認:** `python -m gallery check` が、ビルドのたびに先に動き、メールアドレス・Drive のパス・鍵・Colab の実行者情報が見つかるとビルドを止めます。誤検出は、`notebooks.yml` のノートブックごとに `allow:` で許可できます。
 - **コンペ・課題のデータは入れない:** CSV などは入れず、再配布もしません（`.gitignore` で除外）。コンペのノートブックには、コンペのページへのリンクだけを載せます。
+
+## 開発方針
+
+**AI 駆動開発です。AI への規則と、公開の前に必ず動く確認で進め方を縛っています。**
+
+- **AI への規則:** [CLAUDE.md](CLAUDE.md) に、入れてはいけない物（コンペや課題のデータ・スコア）と、プッシュのたびに承認が要ること（プッシュがそのまま公開になるため）を書いています。
+- **公開前の確認:** `python -m gallery check` が、メールアドレス・Drive のパス・鍵・Colab の実行者情報を見つけると、ビルドを止めます。
+- **検証:** 開発コンテナで `pytest` と `ruff`。プッシュのたびに、GitHub Actions がテストとビルドを流します。
 
 ## クイックスタート
 
@@ -32,27 +39,27 @@ python -m gallery build                 # check のあと dist/ に作る
 python -m http.server 8000 -d dist      # 確認
 ```
 
-- サイト: <http://127.0.0.1:8000>。
-- ノートブックを足すには、実行済みの `.ipynb` を Colab からダウンロードして `notebooks/` に入れ、`python -m gallery check` を通してからプッシュします。入れるだけで一覧に載ります。Colab の「GitHub にコピーを保存」は使いません（確認の前に、この公開リポジトリに入るため）。
-- `notebooks.yml` は任意です。書く項目は、下の「ドキュメント」の表のとおりです。
-- `python scripts/import_script.py notebooks/x.ipynb < 元.py` で、Colab の `.py` を、出力なしのノートブックにします。
+<http://127.0.0.1:8000> を開きます。
 
-テスト: 開発コンテナ（`.devcontainer/`）で、`pytest` と `ruff check . && ruff format --check .` を実行します。
+ノートブックを足すには、実行済みの `.ipynb` を Colab からダウンロードして `notebooks/` に入れ、`python -m gallery check` を通してからプッシュします。Colab の「GitHub にコピーを保存」は使いません（確認の前に、この公開リポジトリに入るため）。
+
+## 仕組み
+
+```mermaid
+flowchart LR
+    N["notebooks/*.ipynb<br/>（出力つき）"] --> K["gallery check<br/>（鍵・メール・<br/>Drive のパス）"]
+    K --> B["gallery build<br/>（Jinja2・nbformat・<br/>Pygments・nh3）"]
+    Y["notebooks.yml"] --> B
+    B --> D["dist/<br/>（静的な HTML・<br/>図・.ipynb）"]
+```
+
+ビルドは、いつも確認から始まり、公開してはいけない物が見つかると止まります。そのあと、各ノートブックをページにし、確認を通した `.ipynb` を、ダウンロードボタン用に `dist/` へ写します。
 
 ## アーキテクチャ
 
 ### ローカル
 
-```mermaid
-flowchart LR
-    N["notebooks/*.ipynb<br/>（出力つき）"] --> K["gallery check<br/>（鍵・メール・Drive のパス）"]
-    K --> B["gallery build<br/>（Jinja2・nbformat・Pygments・nh3）"]
-    Y["notebooks.yml"] --> B
-    B --> D["dist/<br/>（静的な HTML・図・.ipynb）"]
-    D --> P["http.server :8000"]
-```
-
-ビルドは、確認を通した各ノートブックを、ダウンロードボタン用に `dist/` へも写します。
+`python -m gallery build` が `dist/` を作り、`python -m http.server` が配ります。動かすサーバーのコードはありません。
 
 ### 本番（GitHub Pages）
 
@@ -63,17 +70,24 @@ flowchart LR
     BR[ブラウザー] --> G
 ```
 
-`main` へプッシュするたびに、[pages.yml](.github/workflows/pages.yml) がテスト・ビルド・公開をします。動かすサーバーのコードはありません。
+`main` へプッシュするたびに、[pages.yml](.github/workflows/pages.yml) がテスト・ビルド・公開をします。
 
 ## ドキュメント
 
 文書は日本語です。
 
+### まず読む
+
 | 文書 | 内容 |
 |---|---|
-| [notebooks.yml](notebooks.yml) | サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類（一覧の見出し）・コンペのリンク |
+| [notebooks.yml](notebooks.yml) | サイト名、「Colab で開く」に使うリポジトリ、ノートブックごとのプラットフォーム・手法・課題の種類・コンペのリンク |
+
+### 設計
+
+| 文書 | 内容 |
+|---|---|
 | [docs/deployment.md](docs/deployment.md) | 公開の設定（GitHub Pages） |
-| [CLAUDE.md](CLAUDE.md) | 開発の決まり（AI エージェント向け） |
+| [CLAUDE.md](CLAUDE.md) | AI コーディングエージェント向けの規則 |
 
 ## このリポジトリについて
 
