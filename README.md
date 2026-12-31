@@ -29,7 +29,7 @@ A small static portfolio site that shows my notebooks from competitions (Kaggle,
 **AI-assisted development under written rules, with a check that runs before anything is published.**
 
 - **Rules for the AI:** [CLAUDE.md](CLAUDE.md) says what must never be added (competition or course data, scores) and that every push needs approval, because a push publishes the site.
-- **Check before publishing:** `python -m gallery check` stops the build when a notebook contains an email address, a Drive path, a key or Colab user details.
+- **Check before publishing:** `python -m gallery check` runs before every build and stops it when a notebook contains something that must not be published (listed under Features).
 - **Verification:** `pytest` and `ruff` in the dev container; GitHub Actions runs the tests and the build on every push.
 
 ## Quick start
